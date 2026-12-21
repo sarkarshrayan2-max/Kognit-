@@ -203,6 +203,7 @@ class HybridRetriever:
                 (
                     doc_id,
                     rrf_score,
+                    len(valid_candidates) + 1,
                 )
             )
 
@@ -217,7 +218,7 @@ class HybridRetriever:
 
         reranked_results: List[Dict[str, Any]] = []
 
-        for index, (doc_id, rrf_score) in enumerate(
+        for index, (doc_id, rrf_score, retrieval_rank) in enumerate(
             valid_candidates
         ):
             payload = payload_map[doc_id]
@@ -238,6 +239,8 @@ class HybridRetriever:
 
             metadata["rerank_score"] = rerank_score
 
+            metadata["retrieval_rank"] = retrieval_rank
+
             reranked_results.append(
                 {
                     "score": rerank_score,
@@ -245,6 +248,21 @@ class HybridRetriever:
                     "metadata": metadata,
                 }
             )
+
+        reranked_results.sort(
+            key=lambda item: item["metadata"]["rerank_score"],
+            reverse=True,
+        )
+
+        for rerank_rank, item in enumerate(reranked_results, start=1):
+            retrieval_rank = item["metadata"]["retrieval_rank"]
+            final_score = (
+                1.0 / (rrf_k + retrieval_rank)
+                + 1.0 / (rrf_k + rerank_rank)
+            )
+            item["score"] = final_score
+            item["metadata"]["rerank_rank"] = rerank_rank
+            item["metadata"]["final_score"] = final_score
 
         reranked_results.sort(
             key=lambda item: item["score"],
