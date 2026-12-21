@@ -19,6 +19,7 @@ from app.schemas.chat import ChatRequest
 from app.services.chat.persistence import chat_persistence
 from app.services.memory.extractor import memory_extractor
 from app.services.memory.long_term import long_term_memory
+from app.services.rag.verifier import AnswerVerifier
 from app.services.session.manager import session_manager
 
 router = APIRouter(
@@ -27,6 +28,7 @@ router = APIRouter(
 )
 
 logger = logging.getLogger("kognit.chat")
+answer_verifier = AnswerVerifier()
 
 
 def sse_event(
@@ -132,6 +134,9 @@ async def chat_stream_endpoint(
         response_type = "TECHNICAL"
         decision = "UNKNOWN"
         citations = []
+        final_context = []
+        grounding = {}
+        verification = None
 
         try:
             async for chunk in (
@@ -308,6 +313,16 @@ async def chat_stream_endpoint(
                             citations,
                         )
 
+                        final_context = node_update.get(
+                            "final_context",
+                            final_context,
+                        )
+
+                        grounding = node_update.get(
+                            "grounding",
+                            grounding,
+                        )
+
                         final_answer = node_update.get(
                             "answer",
                             "",
@@ -324,11 +339,38 @@ async def chat_stream_endpoint(
                                     "type": "metadata",
                                     "crag_decision": decision,
                                     "citations": citations,
+                                    "grounding": grounding,
                                     "model_used": llm_gateway.model_name,
                                     "standalone_query": standalone_query,
                                     "response_type": response_type,
                                 }
                             )
+
+                        if (
+                            response_type == "TECHNICAL"
+                            and accumulated_answer
+                            and final_context
+                        ):
+                            try:
+                                verification = answer_verifier.verify(
+                                    question=standalone_query or payload.query,
+                                    answer=accumulated_answer,
+                                    evidence_chunks=final_context,
+                                )
+                            except Exception:
+                                logger.exception(
+                                    "Post-stream answer verification failed"
+                                )
+                                verification = None
+
+                            if verification is not None:
+                                yield sse_event(
+                                    {
+                                        "type": "verification",
+                                        "verification": verification,
+                                        "grounding": grounding,
+                                    }
+                                )
 
                         continue
 
@@ -350,6 +392,8 @@ async def chat_stream_endpoint(
                         "crag_decision": decision,
                         "response_type": response_type,
                         "standalone_query": standalone_query,
+                        "grounding": grounding,
+                        "verification": verification,
                     },
                 )
 
@@ -371,6 +415,8 @@ async def chat_stream_endpoint(
                         "citations": citations,
                         "crag_decision": decision,
                         "response_type": response_type,
+                        "grounding": grounding,
+                        "verification": verification,
                     },
                 )
 
