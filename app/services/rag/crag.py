@@ -1,12 +1,11 @@
 import json
 import logging
-import os
 import re
 from typing import Any, Dict, List, Optional, Set, Tuple
 
-from dotenv import load_dotenv
 from groq import Groq
 
+from app.core.config import settings
 from app.services.search.restricted_web import RestrictedWebSearch
 
 logger = logging.getLogger("kognit.crag")
@@ -75,8 +74,6 @@ class CRAGEvaluator:
         min_lexical_overlap: float = 0.25,
         min_corroborating_chunks: int = 2,
     ):
-        load_dotenv()
-
         self.high_threshold = high_threshold
         self.low_threshold = low_threshold
 
@@ -87,7 +84,7 @@ class CRAGEvaluator:
 
         self.web_searcher = RestrictedWebSearch()
 
-        api_key = os.getenv("GROQ_API_KEY")
+        api_key = settings.groq_api_key
 
         self.client = (
             Groq(api_key=api_key)
@@ -95,10 +92,7 @@ class CRAGEvaluator:
             else None
         )
 
-        self.model_name = os.getenv(
-            "GROQ_MODEL",
-            "qwen/qwen3.8-27b",
-        )
+        self.model_name = settings.groq_model
 
     @staticmethod
     def _course_chunks(
@@ -147,9 +141,19 @@ class CRAGEvaluator:
         chunk: Dict[str, Any]
     ) -> float:
 
-        if "rerank_score" in chunk:
+        if "rerank_score" in chunk and chunk["rerank_score"] is not None:
             return float(
                 chunk["rerank_score"]
+            )
+
+        metadata = chunk.get("metadata")
+        if (
+            isinstance(metadata, dict)
+            and "rerank_score" in metadata
+            and metadata["rerank_score"] is not None
+        ):
+            return float(
+                metadata["rerank_score"]
             )
 
         return float(

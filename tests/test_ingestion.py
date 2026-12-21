@@ -355,3 +355,121 @@ def test_extraction_metadata_reaches_qdrant_payload(monkeypatch):
     assert payload["native_char_count"] == 20
     assert payload["ocr_char_count"] == 150
     assert payload["quality_status"] == "good"
+
+
+def test_chunk_text_preserves_paragraph_and_word_boundaries():
+    document_indexer = indexer.DocumentIndexer.__new__(
+        indexer.DocumentIndexer
+    )
+
+    text = (
+        "1. Introduction\n"
+        "A signal is a function that conveys information about a phenomenon. "
+        "It may vary over time, space, or another independent variable.\n\n"
+        "2. Sampling Theorem\n"
+        "A continuous-time bandlimited signal can be reconstructed completely "
+        "from its samples when the sampling rate is strictly greater than twice "
+        "the highest frequency component in the signal.\n\n"
+        "3. Aliasing\n"
+        "When the sampling rate falls below the Nyquist rate, distinct frequency "
+        "components become indistinguishable after sampling."
+    )
+
+    chunks = document_indexer.chunk_text(
+        text,
+        chunk_size=260,
+        overlap=40,
+    )
+
+    assert len(chunks) >= 2
+    assert all(len(c) <= 260 for c in chunks)
+    # No chunk should begin or end in the middle of an ordinary word.
+    for chunk in chunks:
+        assert not chunk.startswith("g ")
+        assert not chunk.endswith(" th")
+    # Every key concept phrase stays intact inside at least one chunk.
+    assert any("Nyquist rate" in c for c in chunks)
+    assert any("bandlimited signal can be reconstructed" in c for c in chunks)
+
+
+def test_chunk_text_handles_empty_and_oversized_single_token():
+    document_indexer = indexer.DocumentIndexer.__new__(
+        indexer.DocumentIndexer
+    )
+
+    assert document_indexer.chunk_text("   \n\n  ") == []
+
+    long_token = "X" * 1500
+    chunks_no_overlap = document_indexer.chunk_text(
+        long_token,
+        chunk_size=700,
+        overlap=0,
+    )
+
+    assert len(chunks_no_overlap) == 3
+    assert all(len(c) <= 700 for c in chunks_no_overlap)
+    assert "".join(chunks_no_overlap) == long_token
+
+    chunks_with_overlap = document_indexer.chunk_text(
+        long_token,
+        chunk_size=700,
+        overlap=70,
+    )
+    assert len(chunks_with_overlap) == 3
+    assert all(len(c) <= 700 for c in chunks_with_overlap)
+
+
+def test_chunk_text_preserves_short_text_as_single_chunk():
+    document_indexer = indexer.DocumentIndexer.__new__(
+        indexer.DocumentIndexer
+    )
+
+    text = "SELECT name FROM students WHERE age > 20;"
+    assert document_indexer.chunk_text(text) == [text]
+
+
+def test_chunk_text_carries_heading_context_into_split_chunks():
+    document_indexer = indexer.DocumentIndexer.__new__(
+        indexer.DocumentIndexer
+    )
+
+    text = (
+        "2.1 Virtual Memory\n\n"
+        + ("Paging divides logical memory into fixed-size blocks called pages. " * 6)
+        + "\n\n"
+        + ("Frames are fixed-size blocks of physical memory used to hold pages. " * 6)
+    )
+
+    chunks = document_indexer.chunk_text(
+        text,
+        chunk_size=450,
+        overlap=0,
+    )
+
+    assert len(chunks) >= 2
+    assert all("2.1 Virtual Memory" in c for c in chunks)
+
+
+def test_extract_text_includes_markdown_tables(monkeypatch):
+    class FakeTable:
+        def extract(self):
+            return [
+                ["Column", "Type"],
+                ["id", "INT"],
+                ["name", "VARCHAR"],
+            ]
+
+    class FakeTablePage(FakePage):
+        def find_tables(self):
+            return SimpleNamespace(tables=[FakeTable()])
+
+    page = FakeTablePage(native_text="Table summary of student schema fields.")
+    result, _ = run_extraction(monkeypatch, [page])
+
+    assert len(result) == 1
+    text = result[0]["text"]
+    assert "[Extracted Table]" in text
+    assert "| Column | Type |" in text
+    assert "| --- | --- |" in text
+    assert "| id | INT |" in text
+    assert result[0]["extraction_method"] == "native"

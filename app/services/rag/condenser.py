@@ -1,13 +1,11 @@
 import json
 import logging
-import os
 import re
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
-from dotenv import load_dotenv
 from groq import Groq
 
-load_dotenv()
+from app.core.config import settings
 
 logger = logging.getLogger("kognit.condenser")
 
@@ -163,9 +161,9 @@ class QueryCondenser:
 
     def __init__(
         self,
-        model_name: str = "qwen/qwen3.8-27b",
+        model_name: Optional[str] = None,
     ):
-        api_key = os.getenv("GROQ_API_KEY")
+        api_key = settings.groq_api_key
 
         self.client = (
             Groq(api_key=api_key)
@@ -173,7 +171,7 @@ class QueryCondenser:
             else None
         )
 
-        self.model_name = model_name
+        self.model_name = model_name or settings.groq_model
 
     def _is_obviously_conversational(
         self,

@@ -1,8 +1,9 @@
-import os
 import logging
 from typing import Any, Dict, List, Optional
 
 from tavily import TavilyClient
+
+from app.core.config import settings
 
 
 logger = logging.getLogger("kognit.web_search")
@@ -40,7 +41,7 @@ class RestrictedWebSearch:
     """
 
     def __init__(self):
-        api_key = os.getenv("TAVILY_API_KEY")
+        api_key = settings.tavily_api_key
 
         self.client = (
             TavilyClient(api_key=api_key)

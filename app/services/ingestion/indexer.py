@@ -8,6 +8,7 @@ import uuid
 import pymupdf
 from qdrant_client import QdrantClient
 from app.core.config import settings
+from app.services.ingestion.chunker import chunk_text_structured
 from app.services.models import get_dense_model, get_sparse_model
 from qdrant_client.models import (
     Distance,
@@ -31,7 +32,7 @@ DENSE_MODEL_NAME = settings.dense_model
 SPARSE_MODEL_NAME = settings.sparse_model
 
 EMBEDDING_VERSION = "v1"
-CHUNKING_VERSION = "v1"
+CHUNKING_VERSION = "v2"
 
 CHUNK_SIZE = 700
 CHUNK_OVERLAP = 70
@@ -135,6 +136,43 @@ class DocumentIndexer:
             self.collection_name,
         )
 
+    @staticmethod
+    def _extract_markdown_tables(page: Any) -> List[str]:
+        """Extract tables via PyMuPDF and format them as Markdown tables."""
+        if not hasattr(page, "find_tables"):
+            return []
+
+        markdown_tables: List[str] = []
+        try:
+            found = page.find_tables()
+            tables = getattr(found, "tables", None) or []
+            for table in tables:
+                rows = table.extract() or []
+                cleaned_rows = []
+                for row in rows:
+                    cells = [
+                        " ".join(str(cell).split()).replace("|", "\\|")
+                        if cell is not None
+                        else ""
+                        for cell in row
+                    ]
+                    if any(cells):
+                        cleaned_rows.append(cells)
+
+                if len(cleaned_rows) < 2 or max(len(r) for r in cleaned_rows) < 2:
+                    continue
+
+                width = max(len(r) for r in cleaned_rows)
+                padded = [r + [""] * (width - len(r)) for r in cleaned_rows]
+                header = "| " + " | ".join(padded[0]) + " |"
+                sep = "| " + " | ".join(["---"] * width) + " |"
+                body = ["| " + " | ".join(row) + " |" for row in padded[1:]]
+                markdown_tables.append("\n".join([header, sep, *body]))
+        except Exception:
+            logger.debug("Table extraction failed on PDF page", exc_info=True)
+
+        return markdown_tables
+
     def extract_text_from_pdf(
         self,
         pdf_path: str,
@@ -156,6 +194,17 @@ class DocumentIndexer:
                     native_text = native_text.strip()
                 else:
                     native_text = ""
+
+                tables = self._extract_markdown_tables(page)
+                if tables:
+                    table_block = "\n\n".join(
+                        f"[Extracted Table]\n{tbl}" for tbl in tables
+                    )
+                    native_text = (
+                        f"{native_text}\n\n{table_block}".strip()
+                        if native_text
+                        else table_block
+                    )
 
                 native_quality = sum(
                     character.isalnum()
@@ -247,33 +296,11 @@ class DocumentIndexer:
         chunk_size: int = CHUNK_SIZE,
         overlap: int = CHUNK_OVERLAP,
     ) -> List[str]:
-        text = text.strip()
-
-        if not text:
-            return []
-
-        chunks = []
-
-        start = 0
-        text_length = len(text)
-
-        while start < text_length:
-            end = min(
-                start + chunk_size,
-                text_length,
-            )
-
-            chunk = text[start:end].strip()
-
-            if chunk:
-                chunks.append(chunk)
-
-            if end >= text_length:
-                break
-
-            start = end - overlap
-
-        return chunks
+        return chunk_text_structured(
+            text=text,
+            chunk_size=chunk_size,
+            overlap=overlap,
+        )
 
     def document_exists(
         self,

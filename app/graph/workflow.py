@@ -9,6 +9,10 @@ from langgraph.graph import END, START, StateGraph
 
 from app.services.llm.gateway import LLMGateway
 from app.services.memory.long_term import long_term_memory
+from app.services.rag.citations import (
+    build_validated_citations,
+    estimate_grounding,
+)
 from app.services.rag.condenser import QueryCondenser
 from app.services.rag.crag import CRAGEvaluator
 from app.services.retrieval.fusion import HybridRetriever
@@ -35,6 +39,7 @@ class GraphState(TypedDict, total=False):
     final_context: List[Dict[str, Any]]
     crag_decision: str
     citations: List[Dict[str, Any]]
+    grounding: Dict[str, Any]
     response_type: str
     answer: Optional[str]
     previous_state: Dict[str, Any]
@@ -226,6 +231,7 @@ def retrieve_node(
         query=state["standalone_query"],
         course_code=state["course_code"],
         top_k=top_k,
+        candidate_limit=20,
     )
 
     logger.info(
@@ -309,55 +315,7 @@ def crag_eval_node(
         routed_context
     )
 
-    citations = []
-
-    for chunk in routed_context:
-        metadata = chunk.get("metadata", {})
-
-        source_type = metadata.get(
-            "source_type",
-            "course",
-        )
-
-        page = metadata.get("page", "?")
-        document_id = metadata.get("document_id", "")
-        source = metadata.get(
-            "source",
-            "Course Document",
-        )
-
-        if source_type == "course":
-            url = (
-                f"/documents/files/{document_id}#page={page}"
-                if document_id
-                else ""
-            )
-        elif source_type == "web":
-            url = metadata.get("url", "")
-        else:
-            url = ""
-
-        text = chunk.get("text", "")
-
-        citations.append(
-            {
-                "source": source,
-                "page": page,
-                "score": round(
-                    float(
-                        chunk.get("score", 0.0)
-                    ),
-                    4,
-                ),
-                "excerpt": (
-                    text[:400]
-                    + ("..." if len(text) > 400 else "")
-                ),
-                "source_type": source_type,
-                "document_id": document_id,
-                "url": url,
-            }
-        )
+    citations = build_validated_citations(routed_context)
 
     return {
         "response_type": "TECHNICAL",
@@ -452,7 +410,7 @@ def generation_node(
 
         return {
             "answer": error_message,
-            "response_type": "TECHNICAL",
+            "response_type": "ERROR",
         }
 
     return {
@@ -465,32 +423,35 @@ def finalize_node(
     state: GraphState,
 ) -> Dict[str, Any]:
     answer = state.get("answer")
+    final_context = state.get("final_context", [])
+    response_type = state.get("response_type", "UNKNOWN")
+    grounding = (
+        estimate_grounding(answer, final_context)
+        if response_type == "TECHNICAL" and answer and final_context
+        else {"support_ratio": 0.0, "supported_sentences": 0, "total_sentences": 0}
+    )
 
     logger.info(
-        "Finalizing response | type=%s | crag=%s | citations=%d",
-        state.get("response_type"),
+        "Finalizing response | type=%s | crag=%s | citations=%d | grounding=%.2f",
+        response_type,
         state.get("crag_decision"),
         len(state.get("citations", [])),
+        grounding["support_ratio"],
     )
 
     return {
         "answer": answer,
-        "response_type": state.get(
-            "response_type",
-            "UNKNOWN",
-        ),
+        "response_type": response_type,
         "crag_decision": state.get(
             "crag_decision",
             "UNKNOWN",
         ),
-        "final_context": state.get(
-            "final_context",
-            [],
-        ),
+        "final_context": final_context,
         "citations": state.get(
             "citations",
             [],
         ),
+        "grounding": grounding,
     }
 
 

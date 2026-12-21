@@ -1,5 +1,3 @@
-from langsmith._openapi_client.types import run_select_field
-from langsmith._openapi_client.types import run_select_field
 from typing import Any, Dict, List
 
 from qdrant_client import QdrantClient
