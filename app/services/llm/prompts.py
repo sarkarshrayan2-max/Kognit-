@@ -88,6 +88,20 @@ source for the answer.
 Answer only from information supported by the course material.
 """.strip()
 
+    elif decision == "COURSE_AND_WEB":
+        source_instruction = """
+The question is relevant to the selected course. Both COURSE DOCUMENT
+material and EXTERNAL WEB SOURCES are provided.
+
+Use the COURSE DOCUMENT material as the primary source and the EXTERNAL
+WEB SOURCES to supplement missing details.
+
+Never present external information as if it came from a course document.
+
+If course-document information and external information differ, clearly
+distinguish them.
+""".strip()
+
     elif decision == "WEB_FALLBACK":
         source_instruction = """
 The question is relevant to the selected course, but the course

@@ -97,3 +97,84 @@ def test_evaluate_and_route_does_not_mark_low_metadata_rerank_score_correct():
 
     assert decision != "CORRECT"
     evaluator._classify_scope.assert_called_once()
+
+
+def test_keywords_normalize_possessives_and_plurals():
+    assert "booth" in CRAGEvaluator._keywords("what is booths algorithm")
+    assert "booth" in CRAGEvaluator._keywords("Booth\u2019s Algorithm")
+    assert "booth" in CRAGEvaluator._keywords("Booth's Algorithm")
+    assert "booth" in CRAGEvaluator._keywords("Booth Multiplier")
+    assert "algorithm" in CRAGEvaluator._keywords("sorting algorithms")
+    # Preserve common non-plural 's' endings
+    assert "dbms" in CRAGEvaluator._keywords("dbms query")
+    assert "calculus" in CRAGEvaluator._keywords("relational calculus")
+    assert "class" in CRAGEvaluator._keywords("class hierarchy")
+
+
+def test_evaluate_and_route_returns_course_and_web_when_both_used():
+    evaluator = _make_evaluator()
+    evaluator._classify_scope = MagicMock(return_value="IN_SCOPE")
+    evaluator.web_searcher.search.return_value = [
+        {
+            "score": 0.0,
+            "text": "External supplement on Booth's algorithm.",
+            "metadata": {
+                "source": "GeeksforGeeks",
+                "url": "https://www.geeksforgeeks.org/booth/",
+                "source_type": "web",
+            },
+        }
+    ]
+
+    # Score clears low_threshold (0.20) but below high_threshold (0.65)
+    local_chunks = [
+        {
+            "score": 0.03,
+            "text": "Booth multiplier uses registers A and Q.",
+            "metadata": {"source": "coa.pdf", "page": 26, "rerank_score": 0.35},
+        }
+    ]
+
+    decision, context = evaluator.evaluate_and_route(
+        query="Explain Booth's algorithm",
+        local_chunks=local_chunks,
+        course_code="COA",
+    )
+
+    assert decision == "COURSE_AND_WEB"
+    source_types = {c["metadata"]["source_type"] for c in context}
+    assert source_types == {"course", "web"}
+
+
+def test_evaluate_and_route_returns_web_fallback_for_web_only():
+    evaluator = _make_evaluator()
+    evaluator._classify_scope = MagicMock(return_value="IN_SCOPE")
+    evaluator.web_searcher.search.return_value = [
+        {
+            "score": 0.0,
+            "text": "External explanation.",
+            "metadata": {
+                "source": "GeeksforGeeks",
+                "url": "https://www.geeksforgeeks.org/topic/",
+                "source_type": "web",
+            },
+        }
+    ]
+
+    # Score below low_threshold (0.20) -> web-only fallback
+    local_chunks = [
+        {
+            "score": 0.01,
+            "text": "Unrelated chunk.",
+            "metadata": {"source": "coa.pdf", "page": 1, "rerank_score": 0.05},
+        }
+    ]
+
+    decision, context = evaluator.evaluate_and_route(
+        query="Explain topic",
+        local_chunks=local_chunks,
+        course_code="COA",
+    )
+
+    assert decision == "WEB_FALLBACK"
+    assert all(c["metadata"]["source_type"] == "web" for c in context)

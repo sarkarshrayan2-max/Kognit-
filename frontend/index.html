@@ -2009,6 +2009,7 @@
                     <div class="routing-badge"></div>
                     <div class="answer"></div>
                     <div class="sources"></div>
+                    <div class="verification-badge"></div>
                 </div>
             `;
 
@@ -2028,6 +2029,12 @@
             renderCitationChips(
                 row.querySelector(".sources"),
                 metadata.citations || []
+            );
+
+            renderVerificationBadge(
+                row.querySelector(".verification-badge"),
+                metadata.verification || null,
+                metadata.grounding || null
             );
 
             threadInner.appendChild(row);
@@ -2132,6 +2139,7 @@
                     <div class="routing-badge"></div>
                     <div class="answer"><div class="typing"><span></span><span></span><span></span></div></div>
                     <div class="sources"></div>
+                    <div class="verification-badge"></div>
                 </div>
             `;
             threadInner.appendChild(row);
@@ -2139,13 +2147,14 @@
             return {
                 answerEl: row.querySelector('.answer'),
                 sourcesEl: row.querySelector('.sources'),
-                badgeEl: row.querySelector('.routing-badge')
+                badgeEl: row.querySelector('.routing-badge'),
+                verificationEl: row.querySelector('.verification-badge')
             };
         }
 
         async function sendMessage(question) {
             appendUserMsg(question);
-            const { answerEl, sourcesEl, badgeEl } = appendAssistantPlaceholder();
+            const { answerEl, sourcesEl, badgeEl, verificationEl } = appendAssistantPlaceholder();
 
             const payload = {
                 query: question,
@@ -2195,6 +2204,18 @@
                                 `;
                             }
                             renderCitationChips(sourcesEl, data.citations || []);
+                            if (data.grounding) {
+                                renderVerificationBadge(verificationEl, null, data.grounding);
+                            }
+                            return;
+                        }
+
+                        if (data.type === "verification") {
+                            renderVerificationBadge(
+                                verificationEl,
+                                data.verification || null,
+                                data.grounding || null
+                            );
                             return;
                         }
 
@@ -2252,6 +2273,41 @@
             if (!url) return "";
             if (/^https?:\/\//i.test(url)) return url;
             return `${BACKEND_URL}${url.startsWith("/") ? "" : "/"}${url}`;
+        }
+
+        function renderVerificationBadge(container, verification, grounding) {
+            if (!container) return;
+            const hasGrounding = grounding && Number(grounding.total_sentences) > 0;
+            const pct = hasGrounding
+                ? Math.round(Number(grounding.support_ratio || 0) * 100)
+                : null;
+
+            if (verification && verification.status === "verified") {
+                const issues = [
+                    ...(verification.unsupported_claims || []),
+                    ...(verification.missing_parts || []),
+                    ...(verification.has_contradiction ? ["Sources contain contradictory statements."] : []),
+                ];
+                const ok = Boolean(verification.supported) && !verification.has_contradiction && (verification.missing_parts || []).length === 0;
+                const bg = ok ? "#ecfdf5" : "#fffbeb";
+                const border = ok ? "#a7f3d0" : "#fde68a";
+                const color = ok ? "#065f46" : "#92400e";
+                const label = ok ? "✓ Verified" : "⚠ Review";
+                const extras = [
+                    pct !== null ? `${pct}% grounded` : "",
+                    verification.confidence ? `${verification.confidence} confidence` : "",
+                ].filter(Boolean).join(" • ");
+                const titleAttr = issues.length ? ` title="${escapeHtml(issues.join(" | "))}"` : "";
+                const noteHtml = !ok && issues.length
+                    ? `<div style="margin-top:4px;font-size:11.5px;color:#78350f;">${escapeHtml(issues[0])}</div>`
+                    : "";
+                container.innerHTML = `<div style="margin-top:8px;"><span class="meta-tag" style="background:${bg};border:1px solid ${border};color:${color};"${titleAttr}>${label}${extras ? " • " + escapeHtml(extras) : ""}</span>${noteHtml}</div>`;
+                return;
+            }
+
+            if (hasGrounding) {
+                container.innerHTML = `<div style="margin-top:8px;"><span class="meta-tag">${pct}% grounded</span></div>`;
+            }
         }
 
         function renderCitationChips(container, citations) {

@@ -181,16 +181,28 @@ class CRAGEvaluator:
 
     @staticmethod
     def _keywords(text: str) -> Set[str]:
-        """Extract meaningful, lowercased tokens from text, dropping short
-        words and generic stopwords that carry no discriminating signal."""
+        """Extract meaningful, lowercased tokens from text, normalizing
+        possessives (e.g. Booth's / Booth’s / booths -> booth) and dropping
+        short words and generic stopwords."""
 
-        tokens = re.findall(r"[a-zA-Z][a-zA-Z\-]*", text.lower())
+        cleaned = re.sub(r"['\u2019]s\b", "", text.lower())
+        tokens = re.findall(r"[a-zA-Z][a-zA-Z\-]*", cleaned)
 
-        return {
-            token
-            for token in tokens
-            if len(token) > 2 and token not in GENERIC_STOPWORDS
-        }
+        normalized: Set[str] = set()
+        for token in tokens:
+            if len(token) <= 2 or token in GENERIC_STOPWORDS:
+                continue
+            if (
+                len(token) > 3
+                and token.endswith("s")
+                and not token.endswith(("ss", "us", "is", "as"))
+                and token != "dbms"
+            ):
+                token = token[:-1]
+            if len(token) > 2 and token not in GENERIC_STOPWORDS:
+                normalized.add(token)
+
+        return normalized
 
     def _lexical_overlap(
         self,
@@ -604,7 +616,7 @@ Return ONLY the JSON object."""
 
                 if web_results:
                     return (
-                        "WEB_FALLBACK",
+                        "COURSE_AND_WEB",
                         routed_context,
                     )
 
