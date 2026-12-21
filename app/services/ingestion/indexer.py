@@ -36,6 +36,10 @@ CHUNKING_VERSION = "v1"
 CHUNK_SIZE = 700
 CHUNK_OVERLAP = 70
 
+OCR_MIN_ALNUM_CHARS = 80
+OCR_LANGUAGE = "eng"
+OCR_DPI = 200
+
 
 def calculate_file_hash(file_path: str) -> str:
     sha256 = hashlib.sha256()
@@ -146,20 +150,88 @@ class DocumentIndexer:
                 document,
                 start=1,
             ):
-                text = page.get_text("text")
+                native_text = page.get_text("text")
 
-                if not text:
+                if native_text:
+                    native_text = native_text.strip()
+                else:
+                    native_text = ""
+
+                native_quality = sum(
+                    character.isalnum()
+                    for character in native_text
+                )
+
+                ocr_text = ""
+                ocr_quality = 0
+
+                selected_text = native_text
+                extraction_method = "native"
+
+                if native_quality < OCR_MIN_ALNUM_CHARS:
+                    try:
+                        text_page = page.get_textpage_ocr(
+                            language=OCR_LANGUAGE,
+                            dpi=OCR_DPI,
+                            full=True,
+                        )
+
+                        ocr_text = page.get_text(
+                            "text",
+                            textpage=text_page,
+                        )
+
+                        if ocr_text:
+                            ocr_text = ocr_text.strip()
+                        else:
+                            ocr_text = ""
+
+                        ocr_quality = sum(
+                            character.isalnum()
+                            for character in ocr_text
+                        )
+
+                        if ocr_quality > native_quality:
+                            selected_text = ocr_text
+                            extraction_method = "ocr"
+
+                        logger.info(
+                            "OCR processed page %s: native=%s, OCR=%s",
+                            page_number,
+                            native_quality,
+                            ocr_quality,
+                        )
+
+                    except Exception:
+                        logger.warning(
+                            "OCR failed for page %s in %s",
+                            page_number,
+                            pdf_path,
+                            exc_info=True,
+                        )
+
+                selected_quality = sum(
+                    character.isalnum()
+                    for character in selected_text
+                )
+
+                if selected_quality == 0:
                     continue
 
-                text = text.strip()
-
-                if not text:
-                    continue
+                quality_status = (
+                    "good"
+                    if selected_quality >= OCR_MIN_ALNUM_CHARS
+                    else "low"
+                )
 
                 pages.append(
                     {
                         "page": page_number,
-                        "text": text,
+                        "text": selected_text,
+                        "extraction_method": extraction_method,
+                        "native_char_count": native_quality,
+                        "ocr_char_count": ocr_quality,
+                        "quality_status": quality_status,
                     }
                 )
 
@@ -328,6 +400,10 @@ class DocumentIndexer:
                     "embedding_model": DENSE_MODEL_NAME,
                     "embedding_version": EMBEDDING_VERSION,
                     "chunking_version": CHUNKING_VERSION,
+                    "extraction_method": page_data["extraction_method"],
+                    "native_char_count": page_data["native_char_count"],
+                    "ocr_char_count": page_data["ocr_char_count"],
+                    "quality_status": page_data["quality_status"],
                 }
 
                 point_id = generate_point_id(
@@ -574,5 +650,6 @@ class _LazyIndexer:
 
     def __getattr__(self, name: str):
         return getattr(self._get(), name)
+
 
 indexer = _LazyIndexer()

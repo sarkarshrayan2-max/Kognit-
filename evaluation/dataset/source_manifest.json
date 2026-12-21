@@ -1,0 +1,98 @@
+{
+    "manifest_version": "1.0",
+    "evaluation_dataset": "rag_eval_v1",
+    "total_unique_documents": 8,
+    "total_pages": 209,
+    "extraction_audit": "native_text_only",
+    "documents": [
+        {
+            "source_id": "sample_coa",
+            "path": "Sample_COA.pdf",
+            "sha256": "0a52a856f68d06267537bf8cd1bc469dc8a56372d7837b7755541af609b5e2d7",
+            "pages": 11,
+            "native_characters": 26113,
+            "low_text_pages": 0,
+            "empty_pages": 0,
+            "target_questions": 10
+        },
+        {
+            "source_id": "coa_reference",
+            "path": "uploads/b9c724fd467768f7_COMPUTER_ORGANIZATION_AND_ARCHITECTURE.pdf",
+            "sha256": "82b6e2b745c38375c61a3f3ade000afa0048411130d48b1b9315b1479ef9d561",
+            "pages": 101,
+            "native_characters": 144228,
+            "low_text_pages": 3,
+            "empty_pages": 1,
+            "target_questions": 25
+        },
+        {
+            "source_id": "dbms_guide",
+            "path": "uploads/b6dff31325875aa0_Database_Management_Systems__DBMS__Guide.pdf",
+            "sha256": "7a8365869d8f41c7908fd074354395f13d61fd23bd2d5703bb670b8ec3d073ac",
+            "pages": 4,
+            "native_characters": 7934,
+            "low_text_pages": 0,
+            "empty_pages": 0,
+            "target_questions": 10
+        },
+        {
+            "source_id": "module2_lecture",
+            "path": "uploads/87d33e5c0bd3b848_Module2_Lecture_10_11.pdf",
+            "sha256": "0f3fdc0a123a7e6f0a7da90b783f11a2e78aac8f818b2f0d7aac5863e2a91fac",
+            "duplicate_copies": [
+                "storage/uploads/Module2_Lecture 10,11.pdf"
+            ],
+            "pages": 29,
+            "native_characters": 2004,
+            "low_text_pages": 15,
+            "empty_pages": 4,
+            "target_questions": 15
+        },
+        {
+            "source_id": "module3_lecture",
+            "path": "uploads/57c7438e5fa7eb19_Module3_Lecture12.pdf",
+            "sha256": "286fdff78567dab1e224b4849e21f221b399ce9a7f50d5139179157a47c8da91",
+            "duplicate_copies": [
+                "storage/uploads/Module3_Lecture12.pdf"
+            ],
+            "pages": 10,
+            "native_characters": 1080,
+            "low_text_pages": 1,
+            "empty_pages": 5,
+            "target_questions": 10
+        },
+        {
+            "source_id": "module4_lecture",
+            "path": "uploads/8eeca2e1f239960c_module_4__lecture_15_.pdf",
+            "sha256": "836c64f9fe0ebf73ae88021051855df03473263867d57653f1dfb2621cb977cc",
+            "pages": 16,
+            "native_characters": 565,
+            "low_text_pages": 2,
+            "empty_pages": 12,
+            "target_questions": 5
+        },
+        {
+            "source_id": "module6_lecture",
+            "path": "uploads/af541026e60bd79b_module-6-lecture_29__30.pdf",
+            "sha256": "ea5472ea6d794f24ed7d755203bc9d55122ca91172cbae599024148b04f2a14d",
+            "duplicate_copies": [
+                "sample_dbms.pdf"
+            ],
+            "pages": 23,
+            "native_characters": 6176,
+            "low_text_pages": 4,
+            "empty_pages": 0,
+            "target_questions": 10
+        },
+        {
+            "source_id": "attention_is_all_you_need",
+            "path": "uploads/76d27aa1eba2ff29_Attention_is_all_you__need.pdf",
+            "sha256": "bdfaa68d8984f0dc02beaca527b76f207d99b666d31d1da728ee0728182df697",
+            "pages": 15,
+            "native_characters": 31486,
+            "low_text_pages": 0,
+            "empty_pages": 0,
+            "target_questions": 15
+        }
+    ]
+}
