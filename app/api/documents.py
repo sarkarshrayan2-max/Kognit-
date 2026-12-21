@@ -17,9 +17,11 @@ from fastapi.responses import FileResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.api.auth import require_admin
 from app.core.database import SessionLocal, get_db
 from app.models.course import Course
 from app.models.document import Document
+from app.models.user import User
 from app.services.ingestion.indexer import (
     CHUNKING_VERSION,
     COLLECTION_NAME,
@@ -259,6 +261,7 @@ async def upload_document(
     unit: int = Form(...),
     visibility: str = Form("global"),
     db: Session = Depends(get_db),
+    current_admin: User = Depends(require_admin),
 ):
     normalized_course = (
         course_code.strip().upper()
@@ -566,6 +569,7 @@ def delete_document(
     source: str,
     course_code: str,
     db: Session = Depends(get_db),
+    current_admin: User = Depends(require_admin),
 ):
     normalized_course = (
         course_code.strip().upper()
@@ -686,6 +690,7 @@ def update_document_course(
     document_id: str,
     old_course_code: str,
     new_course_code: str,
+    current_admin: User = Depends(require_admin),
 ):
     result = indexer.update_course_code(
         document_id=document_id,

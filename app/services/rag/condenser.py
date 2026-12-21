@@ -143,7 +143,13 @@ If the student asks:
 "tell me about Oliver Twist"
 
 Return:
-{"intent": "OFF_TOPIC", "standalone_query": "Oliver Twist"}
+{"intent": "OFF_TOPIC", "standalone_query": "Oliver Twist", "off_topic_parts": ["Oliver Twist"]}
+
+If the student asks a MIXED message containing BOTH an off-topic part and a technical question, e.g.:
+"who is Oliver Twist? what is multi-head attention?"
+
+Return:
+{"intent": "TECHNICAL", "standalone_query": "What is multi-head attention?", "off_topic_parts": ["who is Oliver Twist?"]}
 
 Return ONLY a valid JSON object.
 Do not use markdown fences.
@@ -153,7 +159,8 @@ Required format:
 
 {
   "intent": "CONVERSATIONAL" or "TECHNICAL" or "OFF_TOPIC",
-  "standalone_query": "string or null"
+  "standalone_query": "string or null",
+  "off_topic_parts": []
 }
 """
 
@@ -271,31 +278,46 @@ class QueryCondenser:
         history: List[Dict[str, str]],
         course_code: str,
     ) -> Tuple[str, str]:
-        """Returns (intent, standalone_query_or_original_text).
+        """Returns (intent, standalone_query_or_original_text)."""
+        intent, standalone, _ = self.analyze_detailed(
+            query=query,
+            history=history,
+            course_code=course_code,
+        )
+        return intent, standalone
+
+    def analyze_detailed(
+        self,
+        query: str,
+        history: List[Dict[str, str]],
+        course_code: str,
+    ) -> Tuple[str, str, List[str]]:
+        """Returns (intent, standalone_query_or_original_text, off_topic_parts).
 
         intent is one of "CONVERSATIONAL", "TECHNICAL", "OFF_TOPIC".
-        Callers should route OFF_TOPIC the same way as OUT_OF_SCOPE from
-        the CRAG evaluator (i.e. decline to search course/web material for
-        it), rather than treating it as a TECHNICAL query.
+        For mixed messages containing both a technical question and an
+        off-topic question, intent is "TECHNICAL", standalone_query holds
+        only the technical portion, and off_topic_parts lists the declined
+        non-technical portion(s).
         """
 
         query = query.strip()
 
         if not query:
-            return "CONVERSATIONAL", query
+            return "CONVERSATIONAL", query, []
 
         if self._is_obviously_conversational(query):
             logger.info(
                 "Conversational intent detected: %s",
                 query,
             )
-            return "CONVERSATIONAL", query
+            return "CONVERSATIONAL", query, []
 
         if not self.client:
             logger.warning(
                 "GROQ_API_KEY not configured. Skipping query condensation."
             )
-            return "TECHNICAL", query
+            return "TECHNICAL", query, []
 
         formatted_history = self._format_history(history)
 
@@ -334,7 +356,7 @@ class QueryCondenser:
             )
 
             if not response.choices:
-                return "TECHNICAL", query
+                return "TECHNICAL", query, []
 
             raw = (
                 response.choices[0]
@@ -343,7 +365,7 @@ class QueryCondenser:
             )
 
             if not raw:
-                return "TECHNICAL", query
+                return "TECHNICAL", query, []
 
             data = self._extract_json(raw)
 
@@ -357,8 +379,15 @@ class QueryCondenser:
             if intent not in VALID_INTENTS:
                 intent = "TECHNICAL"
 
+            raw_off_topic = data.get("off_topic_parts") or []
+            off_topic_parts = [
+                str(item).strip()
+                for item in raw_off_topic
+                if isinstance(item, str) and item.strip()
+            ] if isinstance(raw_off_topic, list) else []
+
             if intent == "CONVERSATIONAL":
-                return "CONVERSATIONAL", query
+                return "CONVERSATIONAL", query, []
 
             standalone = data.get(
                 "standalone_query"
@@ -379,13 +408,13 @@ class QueryCondenser:
                     "Off-topic (non-technical) intent detected: %s",
                     query,
                 )
-                return "OFF_TOPIC", standalone
+                return "OFF_TOPIC", standalone, off_topic_parts
 
-            return "TECHNICAL", standalone
+            return "TECHNICAL", standalone, off_topic_parts
 
         except Exception:
             logger.exception(
                 "Query condensation failed"
             )
 
-            return "TECHNICAL", query
+            return "TECHNICAL", query, []

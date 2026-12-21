@@ -353,7 +353,7 @@ async def chat_stream_endpoint(
                         ):
                             try:
                                 verification = answer_verifier.verify(
-                                    question=standalone_query or payload.query,
+                                    question=payload.query,
                                     answer=accumulated_answer,
                                     evidence_chunks=final_context,
                                 )

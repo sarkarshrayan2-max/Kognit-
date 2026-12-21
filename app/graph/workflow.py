@@ -34,6 +34,7 @@ class GraphState(TypedDict, total=False):
     session_id: str
     intent: str
     standalone_query: str
+    off_topic_parts: List[str]
     long_term_memories: List[Dict[str, Any]]
     local_chunks: List[Dict[str, Any]]
     final_context: List[Dict[str, Any]]
@@ -48,7 +49,7 @@ class GraphState(TypedDict, total=False):
 def condense_node(
     state: GraphState,
 ) -> Dict[str, Any]:
-    intent, standalone_query = condenser.analyze(
+    intent, standalone_query, off_topic_parts = condenser.analyze_detailed(
         query=state["query"],
         history=state.get("history", []),
         course_code=state["course_code"],
@@ -58,15 +59,17 @@ def condense_node(
         standalone_query = state["query"]
 
     logger.info(
-        "Intent=%s | Query=%s | Standalone=%s",
+        "Intent=%s | Query=%s | Standalone=%s | OffTopicParts=%s",
         intent,
         state["query"],
         standalone_query,
+        off_topic_parts,
     )
 
     return {
         "intent": intent,
         "standalone_query": standalone_query,
+        "off_topic_parts": off_topic_parts,
     }
 
 
@@ -364,6 +367,17 @@ def generation_node(
 
     writer = get_stream_writer()
     answer_parts: List[str] = []
+
+    off_topic_parts = state.get("off_topic_parts") or []
+    if off_topic_parts:
+        joined = ", ".join(off_topic_parts)
+        notice = (
+            f"*Note: I can only help with technical and academic coursework, "
+            f"so I skipped the off-topic part ({joined}). "
+            f"Here is the answer to your technical question:*\n\n"
+        )
+        answer_parts.append(notice)
+        writer({"type": "token", "content": notice})
 
     try:
         for token in llm_gateway.stream_answer(

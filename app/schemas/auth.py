@@ -32,6 +32,7 @@ class UserResponse(BaseModel):
     id: UUID
     email: EmailStr
     name: str | None = None
+    role: str = "student"
 
     model_config = {
         "from_attributes": True,
