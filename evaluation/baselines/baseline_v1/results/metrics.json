@@ -1,0 +1,12 @@
+{
+    "total_questions": 120,
+    "answerable_questions": 100,
+    "unanswerable_questions": 20,
+    "hit_rate_at_1": 0.76,
+    "hit_rate_at_3": 0.95,
+    "hit_rate_at_5": 0.98,
+    "page_recall_at_5": 0.9215000000000001,
+    "mrr_at_5": 0.8475,
+    "unanswerable_retrieval_rate": 1.0,
+    "average_unanswerable_results": 20.0
+}

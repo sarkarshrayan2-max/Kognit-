@@ -1,0 +1,101 @@
+id,question,source_id,course_code,expected_source,relevant_pages,retrieved_count,relevant_ranks,hit_at_1,hit_at_3,hit_at_5,page_recall_at_5,mrr_at_5
+S01,What is the primary purpose of regulating food additives?,sample_coa,FOODREG,Sample_COA.pdf,[1],5,"[1, 5]",1,1,1,1.0,1.0
+S02,Which authority is responsible for framing science-based food standards in India?,sample_coa,FOODREG,Sample_COA.pdf,[1],5,"[1, 5]",1,1,1,1.0,1.0
+S03,How is a food additive different from a contaminant?,sample_coa,FOODREG,Sample_COA.pdf,[2],5,"[1, 2, 3]",1,1,1,1.0,1.0
+S04,What distinguishes processing aids from food additives?,sample_coa,FOODREG,Sample_COA.pdf,[2],5,"[1, 3, 5]",1,1,1,1.0,1.0
+S05,Why must regulators consider cumulative dietary exposure?,sample_coa,FOODREG,Sample_COA.pdf,[3],5,[2],0,1,1,1.0,0.5
+S06,"What is the role of the Food Safety and Standards Act, 2006 in additive regulation?",sample_coa,FOODREG,Sample_COA.pdf,[4],5,"[3, 5]",0,1,1,1.0,0.3333333333333333
+S07,"What is the positive-list approach followed by the FPS&FA Regulations, 2011?",sample_coa,FOODREG,Sample_COA.pdf,"[6, 7]",5,"[1, 4, 5]",1,1,1,0.5,1.0
+S08,What does Good Manufacturing Practice mean when applied to food additives?,sample_coa,FOODREG,Sample_COA.pdf,[7],5,"[2, 5]",0,1,1,1.0,0.5
+S09,Why must food additive permissions be checked against the specific food category?,sample_coa,FOODREG,Sample_COA.pdf,"[7, 8]",5,[],0,0,0,0.0,0.0
+S10,"When did the First Amendment Regulations, 2025 come into force, and what additional compliance period was granted for revised meat sausage standards?",sample_coa,FOODREG,Sample_COA.pdf,"[9, 10]",5,"[3, 4]",0,1,1,1.0,0.3333333333333333
+D01,What is the primary purpose of a DBMS?,dbms_guide,DBMS,b6dff31325875aa0_Database_Management_Systems__DBMS__Guide.pdf,[1],5,"[1, 2, 3]",1,1,1,1.0,1.0
+D02,Mention two disadvantages of traditional file-processing systems.,dbms_guide,DBMS,b6dff31325875aa0_Database_Management_Systems__DBMS__Guide.pdf,[1],5,"[2, 3, 5]",0,1,1,1.0,0.5
+D03,What are the three levels of ANSI/SPARC architecture?,dbms_guide,DBMS,b6dff31325875aa0_Database_Management_Systems__DBMS__Guide.pdf,[1],5,"[1, 2, 5]",1,1,1,1.0,1.0
+D04,Differentiate logical and physical data independence.,dbms_guide,DBMS,b6dff31325875aa0_Database_Management_Systems__DBMS__Guide.pdf,[2],5,[1],1,1,1,1.0,1.0
+D05,What is the difference between a candidate key and a primary key?,dbms_guide,DBMS,b6dff31325875aa0_Database_Management_Systems__DBMS__Guide.pdf,[2],5,"[1, 2]",1,1,1,1.0,1.0
+D06,What is the purpose of normalization?,dbms_guide,DBMS,b6dff31325875aa0_Database_Management_Systems__DBMS__Guide.pdf,[2],5,"[2, 5]",0,1,1,1.0,0.5
+D07,What condition must a relation satisfy to be in 3NF?,dbms_guide,DBMS,b6dff31325875aa0_Database_Management_Systems__DBMS__Guide.pdf,[3],5,[1],1,1,1,1.0,1.0
+D08,Differentiate DDL and DML with examples.,dbms_guide,DBMS,b6dff31325875aa0_Database_Management_Systems__DBMS__Guide.pdf,[3],5,[1],1,1,1,1.0,1.0
+D09,Explain the four ACID properties.,dbms_guide,DBMS,b6dff31325875aa0_Database_Management_Systems__DBMS__Guide.pdf,[4],5,"[1, 4]",1,1,1,1.0,1.0
+D10,How do B+ tree indexes and hash indexes differ in their typical use cases?,dbms_guide,DBMS,b6dff31325875aa0_Database_Management_Systems__DBMS__Guide.pdf,[4],5,"[1, 3]",1,1,1,1.0,1.0
+C01,What are the five main functional units of a computer?,coa_reference,COA,b9c724fd467768f7_COMPUTER_ORGANIZATION_AND_ARCHITECTURE.pdf,[4],5,[4],0,0,1,1.0,0.25
+C02,What is the primary function of the control unit?,coa_reference,COA,b9c724fd467768f7_COMPUTER_ORGANIZATION_AND_ARCHITECTURE.pdf,[6],5,"[2, 4]",0,1,1,1.0,0.5
+C03,What is the difference between primary and secondary memory?,coa_reference,COA,b9c724fd467768f7_COMPUTER_ORGANIZATION_AND_ARCHITECTURE.pdf,"[5, 6]",5,"[1, 4]",1,1,1,0.5,1.0
+C04,What is the purpose of cache memory?,coa_reference,COA,b9c724fd467768f7_COMPUTER_ORGANIZATION_AND_ARCHITECTURE.pdf,"[5, 6]",5,"[3, 4]",0,1,1,0.5,0.3333333333333333
+C05,What is the difference between the instruction register and program counter?,coa_reference,COA,b9c724fd467768f7_COMPUTER_ORGANIZATION_AND_ARCHITECTURE.pdf,"[7, 8]",5,[3],0,1,1,0.5,0.3333333333333333
+C06,Explain the basic steps involved in executing a Load instruction.,coa_reference,COA,b9c724fd467768f7_COMPUTER_ORGANIZATION_AND_ARCHITECTURE.pdf,[7],5,[1],1,1,1,1.0,1.0
+C07,What is the stored-program concept in Von Neumann architecture?,coa_reference,COA,b9c724fd467768f7_COMPUTER_ORGANIZATION_AND_ARCHITECTURE.pdf,[9],5,"[1, 5]",1,1,1,1.0,1.0
+C08,"Differentiate data bus, address bus, and control bus.",coa_reference,COA,b9c724fd467768f7_COMPUTER_ORGANIZATION_AND_ARCHITECTURE.pdf,[11],5,[1],1,1,1,1.0,1.0
+C09,What is the difference between signed and unsigned integers?,coa_reference,COA,b9c724fd467768f7_COMPUTER_ORGANIZATION_AND_ARCHITECTURE.pdf,[12],5,"[1, 2]",1,1,1,1.0,1.0
+C10,Differentiate fixed-point and floating-point representation.,coa_reference,COA,b9c724fd467768f7_COMPUTER_ORGANIZATION_AND_ARCHITECTURE.pdf,"[14, 15]",5,"[1, 2]",1,1,1,1.0,1.0
+C11,What is the bit allocation in IEEE 754 single-precision format?,coa_reference,COA,b9c724fd467768f7_COMPUTER_ORGANIZATION_AND_ARCHITECTURE.pdf,[16],5,"[1, 3]",1,1,1,1.0,1.0
+C12,What is the bit allocation and exponent bias in IEEE 754 double-precision format?,coa_reference,COA,b9c724fd467768f7_COMPUTER_ORGANIZATION_AND_ARCHITECTURE.pdf,[16],5,"[1, 3]",1,1,1,1.0,1.0
+C13,What is floating-point overflow in IEEE 754 single precision?,coa_reference,COA,b9c724fd467768f7_COMPUTER_ORGANIZATION_AND_ARCHITECTURE.pdf,"[16, 17]",5,"[1, 2]",1,1,1,0.5,1.0
+C14,How are infinity and NaN distinguished in IEEE 754 single precision?,coa_reference,COA,b9c724fd467768f7_COMPUTER_ORGANIZATION_AND_ARCHITECTURE.pdf,[17],5,[1],1,1,1,1.0,1.0
+C15,What is floating-point underflow?,coa_reference,COA,b9c724fd467768f7_COMPUTER_ORGANIZATION_AND_ARCHITECTURE.pdf,[17],5,[3],0,1,1,1.0,0.3333333333333333
+C16,How is subtraction performed using 2's complement representation?,coa_reference,COA,b9c724fd467768f7_COMPUTER_ORGANIZATION_AND_ARCHITECTURE.pdf,[18],5,"[1, 2]",1,1,1,1.0,1.0
+C17,What is sign extension in 2's complement representation?,coa_reference,COA,b9c724fd467768f7_COMPUTER_ORGANIZATION_AND_ARCHITECTURE.pdf,[19],5,[1],1,1,1,1.0,1.0
+C18,What is integer arithmetic overflow?,coa_reference,COA,b9c724fd467768f7_COMPUTER_ORGANIZATION_AND_ARCHITECTURE.pdf,[19],5,"[1, 2]",1,1,1,1.0,1.0
+C19,What is a full adder?,coa_reference,COA,b9c724fd467768f7_COMPUTER_ORGANIZATION_AND_ARCHITECTURE.pdf,[19],5,[1],1,1,1,1.0,1.0
+C20,Explain the ripple-carry adder and state its advantage and drawback.,coa_reference,COA,b9c724fd467768f7_COMPUTER_ORGANIZATION_AND_ARCHITECTURE.pdf,"[21, 22]",5,"[1, 2, 4]",1,1,1,1.0,1.0
+C21,How does a carry lookahead adder improve addition speed?,coa_reference,COA,b9c724fd467768f7_COMPUTER_ORGANIZATION_AND_ARCHITECTURE.pdf,"[22, 23, 24]",5,"[1, 3, 4]",1,1,1,0.6666666666666666,1.0
+C22,Explain the shift-and-add multiplication algorithm.,coa_reference,COA,b9c724fd467768f7_COMPUTER_ORGANIZATION_AND_ARCHITECTURE.pdf,"[24, 25, 26]",5,"[1, 2, 3, 5]",1,1,1,1.0,1.0
+C23,"What is Booth's algorithm, and which type of multiplication does it perform?",coa_reference,COA,b9c724fd467768f7_COMPUTER_ORGANIZATION_AND_ARCHITECTURE.pdf,"[26, 27, 28]",5,"[1, 2, 5]",1,1,1,0.6666666666666666,1.0
+C24,Differentiate restoring and non-restoring division.,coa_reference,COA,b9c724fd467768f7_COMPUTER_ORGANIZATION_AND_ARCHITECTURE.pdf,"[28, 29, 30]",5,"[1, 2, 3]",1,1,1,0.6666666666666666,1.0
+C25,"What are the roles of registers A, Q, and M in binary multiplication and division?",coa_reference,COA,b9c724fd467768f7_COMPUTER_ORGANIZATION_AND_ARCHITECTURE.pdf,"[24, 28, 29, 30]",5,"[1, 2, 5]",1,1,1,0.75,1.0
+A01,"What is the Transformer architecture, and how does it differ from traditional sequence models?",attention_is_all_you_need,ML,76d27aa1eba2ff29_Attention_is_all_you__need.pdf,[2],5,"[3, 4, 5]",0,1,1,1.0,0.3333333333333333
+A02,What is self-attention?,attention_is_all_you_need,ML,76d27aa1eba2ff29_Attention_is_all_you__need.pdf,[2],5,[1],1,1,1,1.0,1.0
+A03,What are the main components of the Transformer encoder and decoder?,attention_is_all_you_need,ML,76d27aa1eba2ff29_Attention_is_all_you__need.pdf,[3],5,"[1, 2]",1,1,1,1.0,1.0
+A04,What is the purpose of masking in the Transformer decoder?,attention_is_all_you_need,ML,76d27aa1eba2ff29_Attention_is_all_you__need.pdf,"[3, 5]",5,"[1, 2]",1,1,1,0.5,1.0
+A05,Explain Scaled Dot-Product Attention.,attention_is_all_you_need,ML,76d27aa1eba2ff29_Attention_is_all_you__need.pdf,[4],5,"[1, 2, 3, 5]",1,1,1,1.0,1.0
+A06,Why is the dot product scaled by the square root of the key dimension?,attention_is_all_you_need,ML,76d27aa1eba2ff29_Attention_is_all_you__need.pdf,[4],5,"[1, 2, 4]",1,1,1,1.0,1.0
+A07,"What is Multi-Head Attention, and why is it used?",attention_is_all_you_need,ML,76d27aa1eba2ff29_Attention_is_all_you__need.pdf,[5],5,[1],1,1,1,1.0,1.0
+A08,What are the three applications of attention in the Transformer?,attention_is_all_you_need,ML,76d27aa1eba2ff29_Attention_is_all_you__need.pdf,[5],5,[3],0,1,1,1.0,0.3333333333333333
+A09,What is the purpose of the position-wise feed-forward network?,attention_is_all_you_need,ML,76d27aa1eba2ff29_Attention_is_all_you__need.pdf,[5],5,[4],0,0,1,1.0,0.25
+A10,Why does the Transformer require positional encoding?,attention_is_all_you_need,ML,76d27aa1eba2ff29_Attention_is_all_you__need.pdf,[6],5,"[3, 4, 5]",0,1,1,1.0,0.3333333333333333
+A11,How are sinusoidal positional encodings generated?,attention_is_all_you_need,ML,76d27aa1eba2ff29_Attention_is_all_you__need.pdf,[6],5,"[2, 4]",0,1,1,1.0,0.5
+A12,State two advantages of self-attention over recurrent layers.,attention_is_all_you_need,ML,76d27aa1eba2ff29_Attention_is_all_you__need.pdf,"[6, 7]",5,"[1, 2, 3]",1,1,1,1.0,1.0
+A13,Which optimizer and learning-rate schedule were used to train the Transformer?,attention_is_all_you_need,ML,76d27aa1eba2ff29_Attention_is_all_you__need.pdf,[7],5,[1],1,1,1,1.0,1.0
+A14,What regularization techniques were used in the Transformer?,attention_is_all_you_need,ML,76d27aa1eba2ff29_Attention_is_all_you__need.pdf,"[7, 8]",5,[4],0,0,1,0.5,0.25
+A15,What were the main results achieved by the Transformer on machine translation tasks?,attention_is_all_you_need,ML,76d27aa1eba2ff29_Attention_is_all_you__need.pdf,"[8, 9]",5,"[3, 5]",0,1,1,0.5,0.3333333333333333
+M01,What is an SQL INNER JOIN?,module2_lecture,DBMS,87d33e5c0bd3b848_Module2_Lecture_10_11.pdf,[2],5,[1],1,1,1,1.0,1.0
+M02,What type of rows does an INNER JOIN return?,module2_lecture,DBMS,87d33e5c0bd3b848_Module2_Lecture_10_11.pdf,"[2, 5]",5,"[1, 2]",1,1,1,1.0,1.0
+M03,Write the general syntax of an INNER JOIN.,module2_lecture,DBMS,87d33e5c0bd3b848_Module2_Lecture_10_11.pdf,[3],5,[1],1,1,1,1.0,1.0
+M04,Which condition connects two tables in an INNER JOIN?,module2_lecture,DBMS,87d33e5c0bd3b848_Module2_Lecture_10_11.pdf,"[3, 5]",5,"[2, 5]",0,1,1,1.0,0.5
+M05,What is the purpose of using a common column in an INNER JOIN?,module2_lecture,DBMS,87d33e5c0bd3b848_Module2_Lecture_10_11.pdf,"[2, 5]",5,"[1, 2]",1,1,1,1.0,1.0
+M06,What is a theta join?,module2_lecture,DBMS,87d33e5c0bd3b848_Module2_Lecture_10_11.pdf,[11],5,[1],1,1,1,1.0,1.0
+M07,Which comparison operators can be used in a theta join?,module2_lecture,DBMS,87d33e5c0bd3b848_Module2_Lecture_10_11.pdf,[11],5,[1],1,1,1,1.0,1.0
+M08,What is an equi join?,module2_lecture,DBMS,87d33e5c0bd3b848_Module2_Lecture_10_11.pdf,[13],5,[1],1,1,1,1.0,1.0
+M09,How is an equi join related to a theta join?,module2_lecture,DBMS,87d33e5c0bd3b848_Module2_Lecture_10_11.pdf,[13],5,[1],1,1,1,1.0,1.0
+M10,What is a natural join?,module2_lecture,DBMS,87d33e5c0bd3b848_Module2_Lecture_10_11.pdf,[17],5,[1],1,1,1,1.0,1.0
+M11,What conditions must common attributes satisfy for a natural join?,module2_lecture,DBMS,87d33e5c0bd3b848_Module2_Lecture_10_11.pdf,[17],5,[1],1,1,1,1.0,1.0
+M12,How does a natural join differ from an equi join?,module2_lecture,DBMS,87d33e5c0bd3b848_Module2_Lecture_10_11.pdf,"[13, 17]",5,"[1, 2]",1,1,1,1.0,1.0
+M13,"What is an outer join, and why is it used?",module2_lecture,DBMS,87d33e5c0bd3b848_Module2_Lecture_10_11.pdf,[18],5,[1],1,1,1,1.0,1.0
+M14,What are the three types of outer joins?,module2_lecture,DBMS,87d33e5c0bd3b848_Module2_Lecture_10_11.pdf,[20],5,[1],1,1,1,1.0,1.0
+M15,"Explain the difference between LEFT, RIGHT and FULL OUTER JOIN.",module2_lecture,DBMS,87d33e5c0bd3b848_Module2_Lecture_10_11.pdf,"[21, 24, 27]",5,"[2, 4, 5]",0,1,1,1.0,0.5
+R01,What is relational calculus in DBMS?,module3_lecture,DBMS,57c7438e5fa7eb19_Module3_Lecture12.pdf,[2],5,[2],0,1,1,1.0,0.5
+R02,Why is relational calculus called a non-procedural query language?,module3_lecture,DBMS,57c7438e5fa7eb19_Module3_Lecture12.pdf,[2],5,[1],1,1,1,1.0,1.0
+R03,What are the two types of relational calculus?,module3_lecture,DBMS,57c7438e5fa7eb19_Module3_Lecture12.pdf,[2],5,[1],1,1,1,1.0,1.0
+R04,Why is relational calculus based on predicate calculus?,module3_lecture,DBMS,57c7438e5fa7eb19_Module3_Lecture12.pdf,[3],5,[1],1,1,1,1.0,1.0
+R05,What is a universal quantifier? Explain its symbol.,module3_lecture,DBMS,57c7438e5fa7eb19_Module3_Lecture12.pdf,[4],5,[1],1,1,1,1.0,1.0
+R06,What is the difference between free and bound tuple variables?,module3_lecture,DBMS,57c7438e5fa7eb19_Module3_Lecture12.pdf,[5],5,[1],1,1,1,1.0,1.0
+R07,What is Tuple Relational Calculus (TRC)?,module3_lecture,DBMS,57c7438e5fa7eb19_Module3_Lecture12.pdf,[6],5,[1],1,1,1,1.0,1.0
+R08,Explain the notation {T | P(T)} used in TRC.,module3_lecture,DBMS,57c7438e5fa7eb19_Module3_Lecture12.pdf,[6],5,[1],1,1,1,1.0,1.0
+R09,How are the output attributes and selection conditions represented in a TRC query?,module3_lecture,DBMS,57c7438e5fa7eb19_Module3_Lecture12.pdf,[7],5,[],0,0,0,0.0,0.0
+R10,What logical operators are used in relational calculus?,module3_lecture,DBMS,57c7438e5fa7eb19_Module3_Lecture12.pdf,[10],5,[2],0,1,1,1.0,0.5
+L01,What are SQL aggregate functions? Name the commonly used aggregate functions.,module4_lecture,DBMS,8eeca2e1f239960c_module_4__lecture_15_.pdf,"[2, 6, 8, 9, 10]",5,"[1, 3]",1,1,1,0.4,1.0
+L02,What is the purpose of the COUNT() function?,module4_lecture,DBMS,8eeca2e1f239960c_module_4__lecture_15_.pdf,[5],5,[1],1,1,1,1.0,1.0
+L03,"What is the purpose of the SUM() function, and which type of fields does it operate on?",module4_lecture,DBMS,8eeca2e1f239960c_module_4__lecture_15_.pdf,[6],5,[1],1,1,1,1.0,1.0
+L04,"What does the AVG() function calculate, and how does it handle NULL values?",module4_lecture,DBMS,8eeca2e1f239960c_module_4__lecture_15_.pdf,[8],5,[1],1,1,1,1.0,1.0
+L05,"What is a NULL value in SQL, and how is it different from zero or an empty space?",module4_lecture,DBMS,8eeca2e1f239960c_module_4__lecture_15_.pdf,[11],5,[1],1,1,1,1.0,1.0
+N01,What are the different states of a database transaction?,module6_lecture,DBMS,af541026e60bd79b_module-6-lecture_29__30.pdf,"[2, 3, 4]",5,"[1, 2, 3]",1,1,1,1.0,1.0
+N02,What is the difference between the partially committed and committed states?,module6_lecture,DBMS,af541026e60bd79b_module-6-lecture_29__30.pdf,"[2, 4]",5,"[1, 2]",1,1,1,1.0,1.0
+N03,What happens when a transaction enters the failed state?,module6_lecture,DBMS,af541026e60bd79b_module-6-lecture_29__30.pdf,[3],5,[1],1,1,1,1.0,1.0
+N04,What is a schedule in DBMS?,module6_lecture,DBMS,af541026e60bd79b_module-6-lecture_29__30.pdf,[5],5,[1],1,1,1,1.0,1.0
+N05,What is a serial schedule? State its characteristics.,module6_lecture,DBMS,af541026e60bd79b_module-6-lecture_29__30.pdf,[6],5,[1],1,1,1,1.0,1.0
+N06,What is a non-serial schedule?,module6_lecture,DBMS,af541026e60bd79b_module-6-lecture_29__30.pdf,[8],5,[1],1,1,1,1.0,1.0
+N07,"What is a serializable schedule, and what are its two types?",module6_lecture,DBMS,af541026e60bd79b_module-6-lecture_29__30.pdf,[14],5,[1],1,1,1,1.0,1.0
+N08,What are conflicting operations? State the conditions for two operations to conflict.,module6_lecture,DBMS,af541026e60bd79b_module-6-lecture_29__30.pdf,[15],5,[1],1,1,1,1.0,1.0
+N09,"What is a precedence graph, and how are its directed edges constructed?",module6_lecture,DBMS,af541026e60bd79b_module-6-lecture_29__30.pdf,[17],5,[1],1,1,1,1.0,1.0
+N10,What is the condition for a schedule to be conflict serializable using a precedence graph?,module6_lecture,DBMS,af541026e60bd79b_module-6-lecture_29__30.pdf,"[20, 22]",5,"[1, 4]",1,1,1,1.0,1.0
