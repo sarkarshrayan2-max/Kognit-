@@ -88,6 +88,17 @@ services:
       start_period: 900s   
     restart: unless-stopped
 
+  frontend:
+    image: nginx:alpine
+    container_name: kognit-frontend
+    ports:
+      - "5500:80"
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro
+    depends_on:
+      - backend
+    restart: unless-stopped
+
 volumes:
   postgres_data:
   redis_data:
