@@ -136,6 +136,7 @@ async def chat_stream_endpoint(
         citations = []
         final_context = []
         grounding = {}
+        off_topic_parts = []
         verification = None
 
         try:
@@ -323,6 +324,11 @@ async def chat_stream_endpoint(
                             grounding,
                         )
 
+                        off_topic_parts = node_update.get(
+                            "off_topic_parts",
+                            off_topic_parts,
+                        )
+
                         final_answer = node_update.get(
                             "answer",
                             "",
@@ -352,8 +358,13 @@ async def chat_stream_endpoint(
                             and final_context
                         ):
                             try:
+                                verify_question = (
+                                    standalone_query
+                                    if off_topic_parts and standalone_query
+                                    else payload.query
+                                )
                                 verification = answer_verifier.verify(
-                                    question=payload.query,
+                                    question=verify_question,
                                     answer=accumulated_answer,
                                     evidence_chunks=final_context,
                                 )

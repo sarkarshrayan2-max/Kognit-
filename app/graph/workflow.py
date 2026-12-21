@@ -466,6 +466,7 @@ def finalize_node(
             [],
         ),
         "grounding": grounding,
+        "off_topic_parts": state.get("off_topic_parts", []),
     }
 
 
