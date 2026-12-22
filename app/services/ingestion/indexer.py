@@ -9,6 +9,10 @@ import pymupdf
 from qdrant_client import QdrantClient
 from app.core.config import settings
 from app.services.ingestion.chunker import chunk_text_structured
+from app.services.ingestion.vision_ocr import (
+    extract_page_with_vision,
+    looks_garbled_ocr,
+)
 from app.services.models import get_dense_model, get_sparse_model
 from qdrant_client.models import (
     Distance,
@@ -257,6 +261,23 @@ class DocumentIndexer:
                             page_number,
                             pdf_path,
                             exc_info=True,
+                        )
+
+                if native_quality < OCR_MIN_ALNUM_CHARS:
+                    vision_text = extract_page_with_vision(page)
+                    vision_quality = sum(
+                        character.isalnum()
+                        for character in vision_text
+                    )
+                    if vision_quality >= OCR_MIN_ALNUM_CHARS or vision_quality > max(native_quality, ocr_quality):
+                        selected_text = vision_text
+                        extraction_method = "vision_ocr"
+                        logger.info(
+                            "Vision OCR processed page %s: native=%s, OCR=%s, vision=%s",
+                            page_number,
+                            native_quality,
+                            ocr_quality,
+                            vision_quality,
                         )
 
                 selected_quality = sum(

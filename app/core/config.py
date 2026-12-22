@@ -40,6 +40,9 @@ class Settings(BaseSettings):  #solves from does KOGIT gets its configurations
 
     reranker_model: str = "BAAI/bge-reranker-large"
 
+    vision_ocr_enabled: bool = False
+    vision_ocr_model: str = "qwen/qwen3.8-27b"
+
 
     model_config = SettingsConfigDict(
         env_file=".env",

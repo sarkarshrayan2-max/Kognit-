@@ -65,3 +65,23 @@ def test_conversational_returns_empty_off_topic_parts():
     assert intent == "CONVERSATIONAL"
     assert standalone == "thanks"
     assert off_topic == []
+
+
+def test_conversation_history_intent_is_supported():
+    condenser = _make_condenser(
+        {
+            "intent": "CONVERSATION_HISTORY",
+            "standalone_query": "What was the very first question asked?",
+            "off_topic_parts": [],
+        }
+    )
+
+    intent, standalone, off_topic = condenser.analyze_detailed(
+        query="what was the very first question asked ?",
+        history=[{"role": "user", "content": "food additives"}],
+        course_code="FOODREG",
+    )
+
+    assert intent == "CONVERSATION_HISTORY"
+    assert standalone == "What was the very first question asked?"
+    assert off_topic == []

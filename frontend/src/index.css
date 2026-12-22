@@ -1,0 +1,236 @@
+@import "tailwindcss";
+@import "katex/dist/katex.min.css";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  --bg: #fafaf9;
+  --surface: #ffffff;
+  --surface-subtle: #f5f5f4;
+  --border: #e7e5e4;
+  --border-strong: #d6d3d1;
+  --ink: #1c1917;
+  --ink-soft: #57534e;
+  --ink-muted: #78716c;
+  --accent: #0f766e;
+  --accent-hover: #115e59;
+  --accent-soft: #f0fdfa;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+html.dark {
+  color-scheme: dark;
+  --bg: #0c0a09;
+  --surface: #1c1917;
+  --surface-subtle: #292524;
+  --border: #2e2a27;
+  --border-strong: #44403c;
+  --ink: #f5f5f4;
+  --ink-soft: #d6d3d1;
+  --ink-muted: #a8a29e;
+  --accent: #14b8a6;
+  --accent-hover: #2dd4bf;
+  --accent-soft: rgba(20, 184, 166, 0.14);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  code,
+  pre,
+  .font-mono {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+}
+
+/* Tactile press feedback (Emil Kowalski design engineering) */
+.btn-press {
+  transition: transform 140ms var(--ease-out), background-color 140ms ease,
+    border-color 140ms ease, color 140ms ease, opacity 140ms ease;
+}
+
+.btn-press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Subtle popover / panel entrance */
+@keyframes surface-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-surface-in {
+  animation: surface-in 180ms var(--ease-out) forwards;
+}
+
+@keyframes pulse-caret {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.2; }
+}
+
+.streaming-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -2px;
+  background-color: var(--accent);
+  animation: pulse-caret 0.9s linear infinite;
+}
+
+/* Clean reading typography for assistant answers */
+.prose-kognit {
+  font-size: 14.5px;
+  line-height: 1.68;
+  color: var(--ink);
+  word-wrap: break-word;
+}
+
+.prose-kognit > *:first-child {
+  margin-top: 0;
+}
+
+.prose-kognit > *:last-child {
+  margin-bottom: 0;
+}
+
+.prose-kognit p {
+  margin: 0.65rem 0;
+}
+
+.prose-kognit h1,
+.prose-kognit h2,
+.prose-kognit h3,
+.prose-kognit h4 {
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+  margin: 1.15rem 0 0.45rem;
+}
+
+.prose-kognit h3 {
+  font-size: 15px;
+}
+
+.prose-kognit ul,
+.prose-kognit ol {
+  margin: 0.5rem 0 0.75rem;
+  padding-left: 1.35rem;
+}
+
+.prose-kognit li {
+  margin: 0.28rem 0;
+}
+
+.prose-kognit ul {
+  list-style-type: disc;
+}
+
+.prose-kognit ol {
+  list-style-type: decimal;
+}
+
+.prose-kognit strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.prose-kognit em {
+  color: var(--ink-soft);
+}
+
+.prose-kognit code {
+  font-size: 0.86em;
+  padding: 0.14em 0.38em;
+  border-radius: 5px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+}
+
+.prose-kognit pre {
+  background: #1c1917;
+  color: #f5f5f4;
+  padding: 0.9rem 1rem;
+  border-radius: 10px;
+  overflow-x: auto;
+  font-size: 13px;
+  line-height: 1.55;
+  margin: 0.75rem 0;
+}
+
+.prose-kognit pre code {
+  background: none;
+  border: none;
+  padding: 0;
+  color: inherit;
+}
+
+.prose-kognit table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.85rem 0;
+  font-size: 13.5px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.prose-kognit th,
+.prose-kognit td {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.prose-kognit th {
+  background: var(--surface-subtle);
+  font-weight: 600;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.prose-kognit tr:last-child td {
+  border-bottom: none;
+}
+
+.prose-kognit blockquote {
+  margin: 0.75rem 0;
+  padding: 0.5rem 0.9rem;
+  border-left: 2px solid var(--border-strong);
+  color: var(--ink-soft);
+  background: var(--surface-subtle);
+  border-radius: 0 6px 6px 0;
+}
+
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.35rem 0;
+}
+
+/* Reduced motion respects user preference */
+@media (prefers-reduced-motion: reduce) {
+  .animate-surface-in,
+  .streaming-caret,
+  .btn-press {
+    animation: none !important;
+    transition: none !important;
+  }
+}

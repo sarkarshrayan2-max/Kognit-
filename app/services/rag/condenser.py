@@ -50,7 +50,7 @@ CONVERSATIONAL_PATTERNS = {
     "finished",
 }
 
-VALID_INTENTS = {"CONVERSATIONAL", "TECHNICAL", "OFF_TOPIC"}
+VALID_INTENTS = {"CONVERSATIONAL", "TECHNICAL", "OFF_TOPIC", "CONVERSATION_HISTORY"}
 
 CONDENSE_SYSTEM_PROMPT = """You are the conversational controller and search query formulator for KOGNIT, an academic AI assistant for Electronics and Computer Science engineering.
 
@@ -113,6 +113,20 @@ For OFF_TOPIC:
 - intent = OFF_TOPIC
 - standalone_query = the student's topic, restated plainly (not transformed into a technical question)
 
+4. CONVERSATION_HISTORY
+
+Questions about the current conversation itself — what the student asked earlier, the first question, previous topics, or a summary of what has been discussed so far.
+
+Examples:
+- what was the very first question asked?
+- what did I ask before this?
+- summarize our conversation so far
+- list all questions I have asked
+
+For CONVERSATION_HISTORY:
+- intent = CONVERSATION_HISTORY
+- standalone_query = the student's question restated plainly
+
 IMPORTANT:
 Do not decide whether a TECHNICAL question belongs to the selected course — that is handled elsewhere.
 Do not add course names merely because a course was selected.
@@ -158,7 +172,7 @@ Do not include reasoning or commentary.
 Required format:
 
 {
-  "intent": "CONVERSATIONAL" or "TECHNICAL" or "OFF_TOPIC",
+  "intent": "CONVERSATIONAL" or "TECHNICAL" or "OFF_TOPIC" or "CONVERSATION_HISTORY",
   "standalone_query": "string or null",
   "off_topic_parts": []
 }
@@ -409,6 +423,13 @@ class QueryCondenser:
                     query,
                 )
                 return "OFF_TOPIC", standalone, off_topic_parts
+
+            if intent == "CONVERSATION_HISTORY":
+                logger.info(
+                    "Conversation history intent detected: %s",
+                    query,
+                )
+                return "CONVERSATION_HISTORY", standalone, []
 
             return "TECHNICAL", standalone, off_topic_parts
 

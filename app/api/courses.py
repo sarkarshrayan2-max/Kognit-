@@ -4,8 +4,10 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.api.auth import require_admin
 from app.core.database import get_db
 from app.models.course import Course
+from app.models.user import User
 from app.services.database.repositories import CourseRepository
 
 
@@ -25,6 +27,7 @@ class CourseCreate(BaseModel):
 def create_course(
     data: CourseCreate,
     db: Session = Depends(get_db),
+    current_admin: User = Depends(require_admin),
 ):
     code = data.code.strip().upper()
     name = data.name.strip()

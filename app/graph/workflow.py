@@ -470,6 +470,105 @@ def finalize_node(
     }
 
 
+def conversation_history_node(
+    state: GraphState,
+    config: RunnableConfig,
+) -> Dict[str, Any]:
+    configurable = config.get("configurable", {})
+    db = configurable.get("db")
+    user_id = state.get("user_id")
+    session_id = state.get("session_id")
+    messages: List[Dict[str, str]] = []
+
+    if db is not None and user_id and session_id:
+        try:
+            from sqlalchemy import select
+            from app.models.chat import Conversation
+            from app.services.chat.persistence import chat_persistence
+
+            conv = db.scalar(
+                select(Conversation).where(
+                    Conversation.user_id == uuid.UUID(str(user_id)),
+                    Conversation.session_id == session_id,
+                )
+            )
+            if conv is not None:
+                stored = chat_persistence.get_messages(db=db, conversation_id=conv.id, limit=100)
+                messages = [
+                    {"role": m.role, "content": m.content}
+                    for m in stored
+                    if m.role in {"user", "assistant"} and m.content
+                ]
+        except Exception:
+            logger.exception("Failed loading full conversation history from DB")
+
+    if not messages:
+        messages = [
+            {"role": m.get("role", "user"), "content": m.get("content", "")}
+            for m in state.get("history", [])
+            if m.get("content")
+        ]
+
+    query = state.get("query", "")
+    user_turns = [m["content"].strip() for m in messages if m["role"] == "user" and m["content"].strip()]
+
+    if not messages:
+        answer = "We haven't exchanged any earlier messages in this session yet."
+    elif condenser.client is not None:
+        transcript = "\n".join(
+            f"{m['role'].capitalize()}: {m['content'][:500]}"
+            for m in messages[-30:]
+        )
+        try:
+            resp = condenser.client.chat.completions.create(
+                model=condenser.model_name,
+                messages=[
+                    {
+                        "role": "system",
+                        "content": (
+                            "You answer questions about the student's current chat session "
+                            "strictly using the provided conversation transcript. "
+                            "Be concise and accurate. Do not invent messages that are not in the transcript."
+                        ),
+                    },
+                    {
+                        "role": "user",
+                        "content": (
+                            f"CONVERSATION TRANSCRIPT (oldest to newest):\n{transcript}\n\n"
+                            f"STUDENT QUESTION:\n{query}"
+                        ),
+                    },
+                ],
+                temperature=0.0,
+                max_completion_tokens=300,
+                reasoning_effort="none",
+            )
+            answer = (resp.choices[0].message.content or "").strip() if resp.choices else ""
+        except Exception:
+            logger.exception("Conversation history LLM reply failed")
+            answer = ""
+
+        if not answer and user_turns:
+            answer = f'The first question in this session was: "{user_turns[0]}"'
+    else:
+        answer = (
+            f'The first question in this session was: "{user_turns[0]}"'
+            if user_turns
+            else "We haven't exchanged any earlier messages in this session yet."
+        )
+
+    writer = get_stream_writer()
+    writer({"type": "token", "content": answer})
+
+    return {
+        "response_type": "CONVERSATION_HISTORY",
+        "answer": answer,
+        "crag_decision": "CONVERSATION_HISTORY",
+        "final_context": [],
+        "citations": [],
+    }
+
+
 def route_by_intent(
     state: GraphState,
 ) -> str:
@@ -480,6 +579,9 @@ def route_by_intent(
 
     if intent == "OFF_TOPIC":
         return "handle_off_topic"
+
+    if intent == "CONVERSATION_HISTORY":
+        return "handle_conversation_history"
 
     return "execute_retrieval"
 
@@ -499,6 +601,11 @@ workflow.add_node(
 workflow.add_node(
     "off_topic_handler",
     off_topic_node,
+)
+
+workflow.add_node(
+    "conversation_history_handler",
+    conversation_history_node,
 )
 
 workflow.add_node(
@@ -542,6 +649,7 @@ workflow.add_conditional_edges(
     {
         "handle_conversational": "conversational_handler",
         "handle_off_topic": "off_topic_handler",
+        "handle_conversation_history": "conversation_history_handler",
         "execute_retrieval": "memory_retrieval",
     },
 )
@@ -573,6 +681,11 @@ workflow.add_edge(
 
 workflow.add_edge(
     "off_topic_handler",
+    "finalize",
+)
+
+workflow.add_edge(
+    "conversation_history_handler",
     "finalize",
 )
 
