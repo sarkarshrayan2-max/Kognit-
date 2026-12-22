@@ -6,6 +6,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/" element={<StudentPage />} />
+      <Route path="/c/:sessionId" element={<StudentPage />} />
       <Route path="/admin" element={<AdminPage />} />
       <Route path="/admin.html" element={<Navigate to="/admin" replace />} />
       <Route path="*" element={<Navigate to="/" replace />} />

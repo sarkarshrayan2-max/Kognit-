@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
 import {
   ArrowUp,
   LogOut,
@@ -43,12 +44,14 @@ const STARTERS = {
 }
 
 export default function StudentPage() {
+  const { sessionId: routeSessionId } = useParams()
+  const navigate = useNavigate()
   const [user, setUser] = useState(null)
   const [authChecked, setAuthChecked] = useState(false)
   const [courses, setCourses] = useState([])
   const [courseCode, setCourseCode] = useState('')
   const [sessions, setSessions] = useState([])
-  const [sessionId, setSessionId] = useState(newSessionId)
+  const [sessionId, setSessionId] = useState(() => routeSessionId || newSessionId())
   const [messages, setMessages] = useState([])
   const [input, setInput] = useState('')
   const [streaming, setStreaming] = useState(false)
@@ -78,6 +81,13 @@ export default function StudentPage() {
       const me = await res.json()
       setUser(me)
       await Promise.all([loadCourses(), loadSessions()])
+      if (routeSessionId) {
+        const opened = await openSession(routeSessionId, { updateUrl: false })
+        if (!opened) {
+          setSessionId(newSessionId())
+          navigate('/', { replace: true })
+        }
+      }
     } catch {
       setUser(null)
     } finally {
@@ -101,13 +111,16 @@ export default function StudentPage() {
     setSessions(data.sessions || [])
   }
 
-  const openSession = async (id) => {
+  const openSession = async (id, { updateUrl = true } = {}) => {
     abortRef.current?.abort()
     setChatError('')
     setSessionId(id)
     setSidebarOpen(false)
+    if (updateUrl) {
+      navigate(`/c/${encodeURIComponent(id)}`)
+    }
     const res = await apiFetch(`/chat/session/${encodeURIComponent(id)}`, {}, 'student')
-    if (!res.ok) return
+    if (!res.ok) return false
     const data = await res.json()
     if (data.course_code) setCourseCode(data.course_code)
     setMessages(
@@ -118,6 +131,7 @@ export default function StudentPage() {
         metadata: m.metadata || {},
       }))
     )
+    return true
   }
 
   const deleteSession = async (e, id) => {
@@ -135,6 +149,7 @@ export default function StudentPage() {
     setChatError('')
     setSidebarOpen(false)
     setPreviewCitation(null)
+    navigate('/')
     textareaRef.current?.focus()
   }
 
@@ -149,6 +164,7 @@ export default function StudentPage() {
     setMessages([])
     setSessions([])
     setPreviewCitation(null)
+    navigate('/', { replace: true })
   }
 
   useEffect(() => {
@@ -185,6 +201,9 @@ export default function StudentPage() {
 
     setMessages((prev) => [...prev, userMsg, assistantMsg])
     setStreaming(true)
+    if (!routeSessionId) {
+      navigate(`/c/${encodeURIComponent(sessionId)}`, { replace: true })
+    }
 
     const controller = new AbortController()
     abortRef.current = controller
