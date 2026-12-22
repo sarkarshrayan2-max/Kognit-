@@ -38,7 +38,7 @@ def record(name: str, ok: bool, detail: str = "") -> None:
 def run() -> int:
     ts = int(time.time())
     test_user_id = uuid.uuid4()
-    test_email = f"dbint_{ts}@example.com"
+    test_email = f"dbint_{ts}_{test_user_id.hex}@example.com"
     sess_a = f"dbint_a_{ts}"
     sess_b = f"dbint_b_{ts}"
     other_user_id = uuid.uuid4()
@@ -212,6 +212,7 @@ def run() -> int:
             record("PostgreSQL deleting Conversation cascades Messages", len(remaining) == 0)
     finally:
         try:
+            db.rollback()
             leftover = db.get(User, test_user_id)
             if leftover is not None:
                 db.delete(leftover)

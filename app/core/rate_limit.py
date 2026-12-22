@@ -1,3 +1,4 @@
+import ipaddress
 import logging
 from dataclasses import dataclass
 from typing import Optional
@@ -32,21 +33,46 @@ class RateLimitResult:
     retry_after: int
 
 
+def _parse_trusted_proxies(raw: str):
+    networks = []
+    for item in (raw or "").split(","):
+        entry = item.strip()
+        if not entry:
+            continue
+        try:
+            networks.append(ipaddress.ip_network(entry, strict=False))
+        except ValueError:
+            logger.warning("Ignoring invalid trusted proxy entry: %s", entry)
+    return networks
+
+
+def _is_trusted_proxy(host: str, networks) -> bool:
+    if not host or not networks:
+        return False
+    try:
+        addr = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    return any(addr in net for net in networks)
+
+
 def get_client_ip(request: Request) -> str:
-    forwarded_for = request.headers.get("x-forwarded-for")
-    if forwarded_for:
-        first_ip = forwarded_for.split(",")[0].strip()
-        if first_ip:
-            return first_ip
+    peer_host = request.client.host if request.client and request.client.host else ""
+    trusted_networks = _parse_trusted_proxies(settings.trusted_proxies)
 
-    real_ip = request.headers.get("x-real-ip")
-    if real_ip and real_ip.strip():
-        return real_ip.strip()
+    if _is_trusted_proxy(peer_host, trusted_networks):
+        forwarded_for = request.headers.get("x-forwarded-for")
+        if forwarded_for:
+            hops = [hop.strip() for hop in forwarded_for.split(",") if hop.strip()]
+            for hop in reversed(hops):
+                if not _is_trusted_proxy(hop, trusted_networks):
+                    return hop
 
-    if request.client and request.client.host:
-        return request.client.host
+        real_ip = request.headers.get("x-real-ip")
+        if real_ip and real_ip.strip():
+            return real_ip.strip()
 
-    return "unknown"
+    return peer_host or "unknown"
 
 
 class RedisRateLimiter:

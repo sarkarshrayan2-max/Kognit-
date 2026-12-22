@@ -16,6 +16,7 @@ export default function MermaidDiagram({ code, streaming = false }) {
       startOnLoad: false,
       theme: isDark ? 'dark' : 'neutral',
       securityLevel: 'strict',
+      suppressErrorRendering: true,
       fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, sans-serif',
     })
 

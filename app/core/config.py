@@ -47,6 +47,7 @@ class Settings(BaseSettings):  #solves from does KOGIT gets its configurations
     rate_limit_chat_per_minute: int = 12
     rate_limit_chat_per_day: int = 150
     rate_limit_auth_per_minute: int = 10
+    trusted_proxies: str = ""
 
 
     model_config = SettingsConfigDict(

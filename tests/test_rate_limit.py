@@ -49,7 +49,8 @@ def _make_request(headers=None, client_host="127.0.0.1") -> Request:
     return Request(scope)
 
 
-def test_limiter_allows_then_blocks():
+def test_limiter_allows_then_blocks(monkeypatch):
+    monkeypatch.setattr(settings, "rate_limit_enabled", True)
     limiter = RedisRateLimiter(redis_client=FakeRedis())
 
     r1 = limiter.check("test:k1", limit=2, window_seconds=60)
@@ -61,7 +62,8 @@ def test_limiter_allows_then_blocks():
     assert r3.allowed is False and r3.remaining == 0 and r3.retry_after > 0
 
 
-def test_limiter_fail_open_on_redis_error():
+def test_limiter_fail_open_on_redis_error(monkeypatch):
+    monkeypatch.setattr(settings, "rate_limit_enabled", True)
     limiter = RedisRateLimiter(redis_client=BrokenRedis())
     result = limiter.check("test:broken", limit=1, window_seconds=60)
 
@@ -78,15 +80,26 @@ def test_limiter_respects_disabled_flag(monkeypatch):
         assert res.allowed is True
 
 
-def test_get_client_ip_prefers_proxy_headers():
-    req_xff = _make_request(headers={"X-Forwarded-For": "203.0.113.10, 10.0.0.1"})
-    assert get_client_ip(req_xff) == "203.0.113.10"
+def test_get_client_ip_ignores_untrusted_proxy_headers(monkeypatch):
+    monkeypatch.setattr(settings, "trusted_proxies", "")
+    req_spoof = _make_request(
+        headers={"X-Forwarded-For": "203.0.113.10", "X-Real-IP": "198.51.100.7"},
+        client_host="192.0.2.5",
+    )
+    assert get_client_ip(req_spoof) == "192.0.2.5"
 
-    req_real = _make_request(headers={"X-Real-IP": "198.51.100.7"})
-    assert get_client_ip(req_real) == "198.51.100.7"
+    monkeypatch.setattr(settings, "trusted_proxies", "10.0.0.0/8")
+    req_trusted_xff = _make_request(
+        headers={"X-Forwarded-For": "198.51.100.99, 203.0.113.10, 10.0.0.1"},
+        client_host="10.0.0.2",
+    )
+    assert get_client_ip(req_trusted_xff) == "203.0.113.10"
 
-    req_direct = _make_request(client_host="192.0.2.5")
-    assert get_client_ip(req_direct) == "192.0.2.5"
+    req_trusted_real = _make_request(
+        headers={"X-Real-IP": "198.51.100.7"},
+        client_host="10.0.0.2",
+    )
+    assert get_client_ip(req_trusted_real) == "198.51.100.7"
 
 
 def test_rate_limit_chat_minute_and_user_isolation(monkeypatch):
@@ -160,7 +173,8 @@ def test_rate_limit_auth_ip_isolation_and_headers(monkeypatch):
     assert resp_other.headers["X-RateLimit-Remaining"] == "1"
 
 
-def test_live_redis_lua_rate_limiter():
+def test_live_redis_lua_rate_limiter(monkeypatch):
+    monkeypatch.setattr(settings, "rate_limit_enabled", True)
     client = redis.Redis(
         host=settings.redis_host,
         port=settings.redis_port,
