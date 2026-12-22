@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.api.auth import get_current_user
 from app.core.database import get_db
+from app.core.rate_limit import RateLimitResult, check_chat_rate_limit
 from app.graph.workflow import (
     kognit_graph,
     llm_gateway,
@@ -41,11 +42,18 @@ def sse_event(
     )
 
 
+def rate_limit_chat(
+    current_user: User = Depends(get_current_user),
+) -> RateLimitResult:
+    return check_chat_rate_limit(str(current_user.id))
+
+
 @router.post("/stream")
 async def chat_stream_endpoint(
     payload: ChatRequest,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    rate_limit: RateLimitResult = Depends(rate_limit_chat),
 ):
     session_id = (
         payload.session_id
@@ -513,6 +521,9 @@ async def chat_stream_endpoint(
             "Connection": "keep-alive",
             "X-Accel-Buffering": "no",
             "X-Content-Type-Options": "nosniff",
+            "X-RateLimit-Limit": str(rate_limit.limit),
+            "X-RateLimit-Remaining": str(rate_limit.remaining),
+            "X-RateLimit-Reset": str(rate_limit.retry_after),
         },
     )
 

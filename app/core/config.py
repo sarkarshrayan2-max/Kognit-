@@ -43,6 +43,11 @@ class Settings(BaseSettings):  #solves from does KOGIT gets its configurations
     vision_ocr_enabled: bool = False
     vision_ocr_model: str = "qwen/qwen3.8-27b"
 
+    rate_limit_enabled: bool = True
+    rate_limit_chat_per_minute: int = 12
+    rate_limit_chat_per_day: int = 150
+    rate_limit_auth_per_minute: int = 10
+
 
     model_config = SettingsConfigDict(
         env_file=".env",

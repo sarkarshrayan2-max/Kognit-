@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.database import get_db
+from app.core.rate_limit import rate_limit_auth
 from app.models.user import User
 from app.schemas.auth import (
     LoginRequest,
@@ -135,6 +136,7 @@ def require_admin(
 def register(
     payload: RegisterRequest,
     db: Session = Depends(get_db),
+    _rate_limit: None = Depends(rate_limit_auth),
 ):
     existing_user = db.scalar(
         select(User).where(
@@ -170,6 +172,7 @@ def register(
 def login(
     payload: LoginRequest,
     db: Session = Depends(get_db),
+    _rate_limit: None = Depends(rate_limit_auth),
 ):
     user = db.scalar(
         select(User).where(
