@@ -117,6 +117,10 @@ class Settings(BaseSettings):
     smtp_use_tls: bool = True
     smtp_use_ssl: bool = False
 
+    # Optional Admin TOTP MFA (false locally so dev doesn't lock out; true recommended in prod)
+    admin_mfa_required: bool | None = None
+    mfa_encryption_key: str = ""
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
@@ -153,6 +157,12 @@ class Settings(BaseSettings):
     def effective_rate_limit_fail_closed(self) -> bool:
         if self.rate_limit_fail_closed is not None:
             return self.rate_limit_fail_closed
+        return self.is_production
+
+    @property
+    def effective_admin_mfa_required(self) -> bool:
+        if self.admin_mfa_required is not None:
+            return self.admin_mfa_required
         return self.is_production
 
     def validate_startup_settings(self) -> None:

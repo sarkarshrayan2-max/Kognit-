@@ -51,6 +51,10 @@ class LoginRequest(BaseModel):
         default="student",
         pattern="^(student|admin)$",
     )
+    mfa_code: str | None = Field(
+        default=None,
+        max_length=32,
+    )
 
 
 class PasswordResetRequest(BaseModel):
@@ -74,6 +78,7 @@ class UserResponse(BaseModel):
     role: str = "student"
     account_status: str = "active"
     email_verified: bool = False
+    mfa_enabled: bool = False
 
     model_config = {
         "from_attributes": True,

@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 
 import bcrypt
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from pydantic import BaseModel, Field
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError, jwt
 from sqlalchemy import select
@@ -40,6 +41,15 @@ from app.schemas.auth import (
     UserResponse,
 )
 from app.services.management.audit_service import record_audit_event
+from app.services.management.mfa import (
+    build_otpauth_uri,
+    consume_recovery_code,
+    decrypt_secret,
+    encrypt_secret,
+    generate_recovery_codes,
+    generate_totp_secret,
+    verify_totp_code,
+)
 from app.services.email.mailer import send_password_reset_email
 from app.services.management.permissions import (
     is_admin_or_above,
@@ -462,6 +472,35 @@ def login(
 
     ensure_account_active(db, user)
 
+    if user.mfa_enabled:
+        mfa_code = (payload.mfa_code or "").strip()
+        if not mfa_code:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="MFA code required.",
+            )
+        secret = decrypt_secret(user.mfa_secret_encrypted or "")
+        totp_ok = bool(secret) and verify_totp_code(secret, mfa_code, user_id=str(user.id))
+        recovery_ok = False
+        if not totp_ok:
+            recovery_ok, remaining = consume_recovery_code(user.mfa_recovery_hashes, mfa_code)
+            if recovery_ok:
+                user.mfa_recovery_hashes = remaining
+        if not totp_ok and not recovery_ok:
+            record_audit_event(
+                db,
+                action="auth.mfa_login_failed",
+                actor_user_id=user.id,
+                actor_role=user.role,
+                target_user_id=user.id,
+                ip_address=client_ip,
+                outcome="failure",
+            )
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid MFA code.",
+            )
+
     user.last_login_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(user)
@@ -616,3 +655,105 @@ def get_me(
     current_user: User = Depends(get_current_user),
 ):
     return current_user
+
+
+class MfaCodeRequest(BaseModel):
+    code: str = Field(min_length=6, max_length=32)
+
+
+@router.get("/mfa/status")
+def mfa_status(current_user: User = Depends(get_current_user)):
+    return {
+        "mfa_enabled": bool(current_user.mfa_enabled),
+        "mfa_required": bool(
+            settings.effective_admin_mfa_required
+            and is_teacher_or_above(current_user)
+        ),
+        "recovery_codes_remaining": len(current_user.mfa_recovery_hashes or []),
+    }
+
+
+@router.post("/mfa/enroll")
+def mfa_enroll(
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    secret = generate_totp_secret()
+    plain_codes, hashed_codes = generate_recovery_codes()
+    current_user.mfa_secret_encrypted = encrypt_secret(secret)
+    current_user.mfa_recovery_hashes = hashed_codes
+    current_user.mfa_enabled = False
+    db.commit()
+
+    record_audit_event(
+        db,
+        action="auth.mfa_enroll_started",
+        actor_user_id=current_user.id,
+        actor_role=current_user.role,
+        target_user_id=current_user.id,
+        ip_address=get_client_ip(request),
+    )
+    return {
+        "secret": secret,
+        "otpauth_uri": build_otpauth_uri(secret, current_user.email),
+        "recovery_codes": plain_codes,
+    }
+
+
+@router.post("/mfa/verify")
+def mfa_verify_enable(
+    payload: MfaCodeRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    if not current_user.mfa_secret_encrypted:
+        raise HTTPException(status_code=400, detail="Start MFA enrollment first.")
+    secret = decrypt_secret(current_user.mfa_secret_encrypted)
+    if not secret or not verify_totp_code(secret, payload.code, user_id=str(current_user.id)):
+        raise HTTPException(status_code=400, detail="Invalid TOTP verification code.")
+
+    current_user.mfa_enabled = True
+    db.commit()
+
+    record_audit_event(
+        db,
+        action="auth.mfa_enabled",
+        actor_user_id=current_user.id,
+        actor_role=current_user.role,
+        target_user_id=current_user.id,
+        ip_address=get_client_ip(request),
+    )
+    return {"status": "mfa_enabled"}
+
+
+@router.post("/mfa/disable")
+def mfa_disable(
+    payload: MfaCodeRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    if not current_user.mfa_enabled:
+        return {"status": "mfa_already_disabled"}
+    secret = decrypt_secret(current_user.mfa_secret_encrypted or "")
+    totp_ok = bool(secret) and verify_totp_code(secret, payload.code, user_id=str(current_user.id))
+    recovery_ok, _ = consume_recovery_code(current_user.mfa_recovery_hashes, payload.code)
+    if not totp_ok and not recovery_ok:
+        raise HTTPException(status_code=400, detail="Invalid MFA or recovery code.")
+
+    current_user.mfa_enabled = False
+    current_user.mfa_secret_encrypted = None
+    current_user.mfa_recovery_hashes = None
+    db.commit()
+
+    record_audit_event(
+        db,
+        action="auth.mfa_disabled",
+        actor_user_id=current_user.id,
+        actor_role=current_user.role,
+        target_user_id=current_user.id,
+        ip_address=get_client_ip(request),
+    )
+    return {"status": "mfa_disabled"}

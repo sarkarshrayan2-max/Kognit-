@@ -11,7 +11,7 @@ from sqlalchemy import (
     Text,
     func,
 )
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -122,6 +122,23 @@ class User(Base):
 
     verification_token_hash: Mapped[str | None] = mapped_column(
         String(128),
+        nullable=True,
+    )
+
+    mfa_enabled: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default="false",
+    )
+
+    mfa_secret_encrypted: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+
+    mfa_recovery_hashes: Mapped[list | None] = mapped_column(
+        JSONB,
         nullable=True,
     )
 
