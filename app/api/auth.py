@@ -1,3 +1,5 @@
+import hashlib
+import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
 
@@ -28,12 +30,23 @@ from app.core.security import (
     verify_csrf_for_cookie_auth,
 )
 from app.models.user import User
+from app.models.user_invitation import UserInvitation
 from app.schemas.auth import (
     LoginRequest,
+    PasswordResetConfirm,
+    PasswordResetRequest,
     RegisterRequest,
     TokenResponse,
     UserResponse,
 )
+from app.services.management.audit_service import record_audit_event
+from app.services.management.permissions import (
+    is_admin_or_above,
+    is_super_admin,
+    is_teacher_or_above,
+    normalize_role,
+)
+from app.services.management.suspension import ensure_account_active
 
 router = APIRouter(
     prefix="/auth",
@@ -196,16 +209,42 @@ def get_current_user(
             detail="User not found",
         )
 
+    # Always enforce live DB account status (blocks suspended users even with valid JWT)
+    ensure_account_active(db, user)
+
     request.state.token_payload = payload
     request.state.auth_via_cookie = used_cookie
     return user
+
+
+def require_super_admin(
+    current_user: User = Depends(get_current_user),
+    request: Request = None,
+) -> User:
+    if not is_super_admin(current_user):
+        audit_log(
+            "super_admin.access_denied",
+            outcome="denied",
+            user_id=str(getattr(current_user, "id", "") or "") or None,
+            role=getattr(current_user, "role", None),
+            client_ip=get_client_ip(request) if request is not None else None,
+            metadata={
+                "path": request.url.path if request is not None else None,
+                "method": request.method if request is not None else None,
+            },
+        )
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Super Admin privileges required.",
+        )
+    return current_user
 
 
 def require_admin(
     current_user: User = Depends(get_current_user),
     request: Request = None,
 ) -> User:
-    if (current_user.role or "student").lower() != "admin":
+    if not is_admin_or_above(current_user):
         audit_log(
             "admin.access_denied",
             outcome="denied",
@@ -222,6 +261,29 @@ def require_admin(
             detail="Admin privileges required.",
         )
 
+    return current_user
+
+
+def require_teacher_or_above(
+    current_user: User = Depends(get_current_user),
+    request: Request = None,
+) -> User:
+    if not is_teacher_or_above(current_user):
+        audit_log(
+            "teacher.access_denied",
+            outcome="denied",
+            user_id=str(getattr(current_user, "id", "") or "") or None,
+            role=getattr(current_user, "role", None),
+            client_ip=get_client_ip(request) if request is not None else None,
+            metadata={
+                "path": request.url.path if request is not None else None,
+                "method": request.method if request is not None else None,
+            },
+        )
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Teacher or administrator privileges required.",
+        )
     return current_user
 
 
@@ -255,6 +317,15 @@ def register(
     normalized_email = payload.email.lower()
     client_ip = get_client_ip(request)
 
+    allowed_domains = settings.allowed_email_domains_list
+    if allowed_domains:
+        domain = normalized_email.rsplit("@", 1)[-1]
+        if domain not in allowed_domains:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Registration is restricted to approved institutional email domains.",
+            )
+
     existing_user = db.scalar(
         select(User).where(User.email == normalized_email)
     )
@@ -270,23 +341,72 @@ def register(
             detail="Email is already registered",
         )
 
+    # Controlled registration: never allow client to pick role.
+    reg_mode = (settings.registration_mode or "open").strip().lower()
+    assigned_role = "student"
+    initial_status = "active"
+    verified = False
+    invitation: UserInvitation | None = None
+
+    if payload.invitation_token:
+        tok_hash = hashlib.sha256(payload.invitation_token.encode("utf-8")).hexdigest()
+        invitation = db.scalar(
+            select(UserInvitation).where(
+                UserInvitation.token_hash == tok_hash,
+                UserInvitation.email == normalized_email,
+                UserInvitation.accepted_at.is_(None),
+            )
+        )
+        now = datetime.now(timezone.utc)
+        if not invitation:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid or already used invitation token.",
+            )
+        exp = invitation.expires_at
+        if exp.tzinfo is None:
+            exp = exp.replace(tzinfo=timezone.utc)
+        if exp <= now:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invitation token has expired.",
+            )
+        assigned_role = normalize_role(invitation.role)
+        initial_status = "active"
+        verified = True
+    elif reg_mode == "invite_only":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Registration requires a valid invitation.",
+        )
+    elif reg_mode == "approval_required":
+        initial_status = "pending_approval"
+
     user = User(
         email=normalized_email,
         name=payload.name,
         password_hash=hash_password(payload.password),
-        role="student",
+        role=assigned_role,
+        account_status=initial_status,
+        email_verified=verified,
     )
 
     db.add(user)
+    if invitation is not None:
+        invitation.accepted_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(user)
 
-    audit_log(
-        "auth.register",
+    record_audit_event(
+        db,
+        action="auth.register",
+        actor_user_id=user.id,
+        actor_role=user.role,
+        target_user_id=user.id,
+        target_resource=f"user:{user.id}",
+        ip_address=client_ip,
         outcome="success",
-        user_id=str(user.id),
-        role=user.role,
-        client_ip=client_ip,
+        details={"status": initial_status, "via_invite": invitation is not None},
     )
 
     return user
@@ -326,7 +446,7 @@ def login(
             detail="Invalid email or password",
         )
 
-    if payload.scope == "admin" and (user.role or "student").lower() != "admin":
+    if payload.scope == "admin" and not is_teacher_or_above(user):
         audit_log(
             "auth.admin_login_denied",
             outcome="denied",
@@ -336,8 +456,14 @@ def login(
         )
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Admin privileges required.",
+            detail="Staff or administrator privileges required.",
         )
+
+    ensure_account_active(db, user)
+
+    user.last_login_at = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(user)
 
     access_token = create_access_token(
         str(user.id),
@@ -351,13 +477,15 @@ def login(
         scope=payload.scope,
     )
 
-    audit_log(
-        "auth.login",
+    record_audit_event(
+        db,
+        action="auth.login",
+        actor_user_id=user.id,
+        actor_role=user.role,
+        target_user_id=user.id,
+        ip_address=client_ip,
         outcome="success",
-        user_id=str(user.id),
-        role=user.role,
-        client_ip=client_ip,
-        metadata={"scope": payload.scope},
+        details={"scope": payload.scope},
     )
 
     return TokenResponse(
@@ -366,6 +494,75 @@ def login(
         csrf_token=csrf_token,
         user=UserResponse.model_validate(user),
     )
+
+
+@router.post("/password-reset/request")
+def request_password_reset(
+    payload: PasswordResetRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    _rate_limit: None = Depends(rate_limit_auth),
+):
+    normalized_email = payload.email.lower()
+    user = db.scalar(select(User).where(User.email == normalized_email))
+    if user:
+        raw_token = secrets.token_urlsafe(32)
+        user.reset_token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+        user.reset_token_expires_at = datetime.now(timezone.utc) + timedelta(
+            minutes=settings.password_reset_expire_minutes
+        )
+        db.commit()
+        record_audit_event(
+            db,
+            action="auth.password_reset_requested",
+            actor_user_id=user.id,
+            actor_role=user.role,
+            target_user_id=user.id,
+            ip_address=get_client_ip(request),
+        )
+    # Generic response prevents user enumeration
+    return {
+        "status": "ok",
+        "message": "If the account exists, password reset instructions have been issued.",
+    }
+
+
+@router.post("/password-reset/confirm")
+def confirm_password_reset(
+    payload: PasswordResetConfirm,
+    request: Request,
+    db: Session = Depends(get_db),
+    _rate_limit: None = Depends(rate_limit_auth),
+):
+    tok_hash = hashlib.sha256(payload.token.encode("utf-8")).hexdigest()
+    user = db.scalar(select(User).where(User.reset_token_hash == tok_hash))
+    now = datetime.now(timezone.utc)
+    if not user or not user.reset_token_expires_at:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired password reset token.",
+        )
+    exp = user.reset_token_expires_at
+    if exp.tzinfo is None:
+        exp = exp.replace(tzinfo=timezone.utc)
+    if exp <= now:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired password reset token.",
+        )
+    user.password_hash = hash_password(payload.new_password)
+    user.reset_token_hash = None
+    user.reset_token_expires_at = None
+    db.commit()
+    record_audit_event(
+        db,
+        action="auth.password_reset_completed",
+        actor_user_id=user.id,
+        actor_role=user.role,
+        target_user_id=user.id,
+        ip_address=get_client_ip(request),
+    )
+    return {"status": "password_updated"}
 
 
 @router.post("/logout")

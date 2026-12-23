@@ -1,6 +1,7 @@
 import hashlib
 import logging
 import re
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -19,7 +20,7 @@ from fastapi.responses import FileResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.auth import get_current_user, require_admin
+from app.api.auth import get_current_user, require_admin, require_teacher_or_above
 from app.core.config import settings
 from app.core.database import SessionLocal, get_db
 from app.core.logging import audit_log
@@ -32,6 +33,7 @@ from app.core.rate_limit import (
 from app.models.course import Course
 from app.models.document import Document
 from app.models.user import User
+from app.services.management.permissions import can_upload_to_course
 from app.services.ingestion.indexer import (
     CHUNKING_VERSION,
     COLLECTION_NAME,
@@ -149,6 +151,7 @@ def process_pdf_background(
     course_code: str,
     unit: int,
     visibility: str,
+    uploaded_by: str | None = None,
 ):
     db = SessionLocal()
 
@@ -229,6 +232,7 @@ def process_pdf_background(
                 embedding_version=EMBEDDING_VERSION,
                 chunking_version=CHUNKING_VERSION,
                 qdrant_collection=COLLECTION_NAME,
+                uploaded_by=uuid.UUID(uploaded_by) if uploaded_by else None,
             )
             db.add(document)
         else:
@@ -283,7 +287,7 @@ async def upload_document(
     unit: int = Form(...),
     visibility: str = Form("global"),
     db: Session = Depends(get_db),
-    current_admin: User = Depends(require_admin),
+    current_admin: User = Depends(require_teacher_or_above),
 ):
     check_upload_rate_limit(str(current_admin.id))
     client_ip = get_client_ip(request)
@@ -313,6 +317,12 @@ async def upload_document(
         db,
         normalized_course,
     )
+
+    if not can_upload_to_course(db, current_admin, course.id):
+        raise HTTPException(
+            status_code=403,
+            detail="You are not assigned to upload documents to this course.",
+        )
 
     original_filename = safe_filename(
         file.filename or "document.pdf"
@@ -481,6 +491,7 @@ async def upload_document(
         normalized_course,
         unit,
         visibility,
+        str(current_admin.id),
     )
 
     audit_log(
@@ -641,7 +652,7 @@ def delete_document(
     source: str,
     course_code: str,
     db: Session = Depends(get_db),
-    current_admin: User = Depends(require_admin),
+    current_admin: User = Depends(require_teacher_or_above),
 ):
     check_admin_rate_limit(str(current_admin.id))
     normalized_course = (
@@ -652,6 +663,12 @@ def delete_document(
         db,
         normalized_course,
     )
+
+    if not can_upload_to_course(db, current_admin, course.id):
+        raise HTTPException(
+            status_code=403,
+            detail="You are not authorized to delete documents in this course.",
+        )
 
     document = db.scalar(
         select(Document).where(

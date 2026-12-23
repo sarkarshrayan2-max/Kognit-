@@ -86,6 +86,27 @@ class Settings(BaseSettings):
     rate_limit_admin_per_minute: int = 30
     trusted_proxies: str = ""
 
+    # User Management, RBAC & Institutional Policies
+    allowed_email_domains: str = ""
+    registration_mode: str = "open"  # open | approval_required | invite_only
+    invitation_expire_hours: int = 72
+    password_reset_expire_minutes: int = 30
+    enforce_course_enrollment: bool = False
+    activity_retention_days: int = 30
+    default_attendance_normal_threshold: float = 75.0
+    default_attendance_reduced_threshold: float = 50.0
+    default_attendance_reduced_ratio: float = 0.5
+    default_attendance_below_action: str = "manual_review"
+    quota_super_admin_per_minute: int = 60
+    quota_super_admin_per_day: int = 1000
+    quota_admin_per_minute: int = 40
+    quota_admin_per_day: int = 500
+    quota_teacher_per_minute: int = 25
+    quota_teacher_per_day: int = 300
+    quota_student_per_minute: int = 12
+    quota_student_per_day: int = 150
+    estimated_cost_per_1k_tokens_usd: float = 0.0005
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
@@ -102,6 +123,14 @@ class Settings(BaseSettings):
             origin.strip().rstrip("/")
             for origin in (self.cors_origins or "").split(",")
             if origin.strip()
+        ]
+
+    @property
+    def allowed_email_domains_list(self) -> list[str]:
+        return [
+            domain.strip().lower().lstrip("@")
+            for domain in (self.allowed_email_domains or "").split(",")
+            if domain.strip()
         ]
 
     @property

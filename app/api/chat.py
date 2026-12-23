@@ -15,9 +15,15 @@ from app.graph.workflow import (
     llm_gateway,
 )
 from app.models.chat import Conversation
+from app.models.course import Course
 from app.models.user import User
 from app.schemas.chat import ChatRequest
 from app.services.chat.persistence import chat_persistence
+from app.services.management.permissions import can_access_course
+from app.services.management.quota_manager import (
+    enforce_user_chat_quota,
+    record_chat_usage,
+)
 from app.services.memory.extractor import memory_extractor
 from app.services.memory.long_term import long_term_memory
 from app.services.rag.verifier import AnswerVerifier
@@ -43,9 +49,10 @@ def sse_event(
 
 
 def rate_limit_chat(
+    db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> RateLimitResult:
-    return check_chat_rate_limit(str(current_user.id))
+    return enforce_user_chat_quota(db, current_user)
 
 
 @router.post("/stream")
@@ -55,6 +62,15 @@ async def chat_stream_endpoint(
     current_user: User = Depends(get_current_user),
     rate_limit: RateLimitResult = Depends(rate_limit_chat),
 ):
+    course_obj = db.scalar(
+        select(Course).where(Course.code == payload.course_code.strip().upper())
+    )
+    if course_obj is not None and not can_access_course(db, current_user, course_obj.id):
+        raise HTTPException(
+            status_code=403,
+            detail="You are not enrolled in or assigned to this course.",
+        )
+
     session_id = (
         payload.session_id
         or "default_session"
@@ -388,12 +404,16 @@ async def chat_stream_endpoint(
                         continue
 
             if accumulated_answer:
-                chat_persistence.save_message(
+                is_unanswered = decision in {"NOT_FOUND", "INSUFFICIENT"}
+                user_msg = chat_persistence.save_message(
                     db=db,
                     conversation_id=conversation.id,
                     role="user",
                     content=payload.query,
                 )
+                if is_unanswered:
+                    user_msg.is_unanswered = True
+                    db.commit()
 
                 chat_persistence.save_message(
                     db=db,
@@ -409,6 +429,18 @@ async def chat_stream_endpoint(
                         "verification": verification,
                     },
                 )
+                approx_tokens = max(
+                    1, (len(payload.query) + len(accumulated_answer)) // 4
+                )
+                try:
+                    record_chat_usage(
+                        db,
+                        user_id=current_user.id,
+                        course_code=payload.course_code,
+                        tokens=approx_tokens,
+                    )
+                except Exception:
+                    logger.warning("Failed recording chat usage metrics")
 
                 session_manager.add_message(
                     current_user.id,

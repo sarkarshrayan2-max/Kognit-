@@ -1,15 +1,17 @@
 from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.auth import require_admin
+from app.api.auth import _decode_token, _extract_token, require_admin, security
 from app.core.database import get_db
 from app.core.logging import audit_log
 from app.core.rate_limit import check_admin_rate_limit, get_client_ip
 from app.models.course import Course
 from app.models.user import User
 from app.services.database.repositories import CourseRepository
+from app.services.management.permissions import list_accessible_courses
 
 router = APIRouter(
     prefix="/courses",
@@ -74,9 +76,24 @@ def create_course(
 
 @router.get("")
 def list_courses(
+    request: Request,
+    credentials: HTTPAuthorizationCredentials | None = Depends(security),
     db: Session = Depends(get_db),
 ):
-    courses = db.scalars(select(Course).order_by(Course.code)).all()
+    courses = None
+    token, _ = _extract_token(request, credentials)
+    if token:
+        try:
+            payload = _decode_token(token)
+            import uuid
+            user = db.get(User, uuid.UUID(str(payload.get("sub"))))
+            if user is not None:
+                courses = list_accessible_courses(db, user)
+        except Exception:
+            courses = None
+
+    if courses is None:
+        courses = db.scalars(select(Course).order_by(Course.code)).all()
 
     return {
         "courses": [

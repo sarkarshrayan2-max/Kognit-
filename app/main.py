@@ -10,6 +10,7 @@ from app.api.auth import router as auth_router
 from app.api.chat import router as chat_router
 from app.api.courses import router as courses_router
 from app.api.documents import router as doc_router
+from app.api.management import router as management_router
 from app.core.config import settings
 from app.graph.workflow import retriever
 
@@ -86,6 +87,7 @@ app.add_middleware(
     allow_methods=[
         "GET",
         "POST",
+        "PUT",
         "PATCH",
         "DELETE",
         "OPTIONS",
@@ -108,6 +110,7 @@ app.include_router(auth_router)
 app.include_router(chat_router)
 app.include_router(doc_router)
 app.include_router(courses_router)
+app.include_router(management_router)
 
 
 @app.get(
