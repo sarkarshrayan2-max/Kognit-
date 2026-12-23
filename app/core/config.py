@@ -107,6 +107,16 @@ class Settings(BaseSettings):
     quota_student_per_day: int = 150
     estimated_cost_per_1k_tokens_usd: float = 0.0005
 
+    # Optional SMTP email delivery (password resets & invitations)
+    app_public_url: str = "http://localhost:5500"
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_from_email: str = "noreply@kognit.local"
+    smtp_use_tls: bool = True
+    smtp_use_ssl: bool = False
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

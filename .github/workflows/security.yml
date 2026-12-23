@@ -1,0 +1,62 @@
+name: Security Scans
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "0 4 * * 1"
+
+jobs:
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  python-sast-and-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install bandit pip-audit semgrep
+      - run: bandit -r app -ll
+      - run: semgrep --config p/python --config p/fastapi app/
+      - run: pip-audit -r requirements.txt || true
+
+  frontend-audit:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: npm ci
+      - run: npm audit --audit-level=high
+
+  container-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t kognit-backend:ci -f Dockerfile .
+      - run: docker build -t kognit-frontend:ci -f frontend/Dockerfile frontend
+      - uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: kognit-backend:ci
+          severity: HIGH,CRITICAL
+          exit-code: "0"
+      - uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: kognit-frontend:ci
+          severity: HIGH,CRITICAL
+          exit-code: "0"

@@ -21,6 +21,7 @@ from app.models.user import User
 from app.models.user_invitation import UserInvitation
 from app.services.management.attendance_policy import evaluate_student_attendance_policy
 from app.services.management.audit_service import record_audit_event
+from app.services.email.mailer import send_invitation_email
 from app.services.management.permissions import can_manage_role, can_modify_user
 from app.services.management.quota_manager import resolve_effective_quota
 from app.services.management.user_management import (
@@ -124,6 +125,7 @@ def create_invitation(
     db.add(inv)
     db.commit()
     db.refresh(inv)
+    email_sent = send_invitation_email(inv.email, inv.role, raw_token)
 
     record_audit_event(
         db,
@@ -140,6 +142,7 @@ def create_invitation(
         "role": inv.role,
         "expires_at": inv.expires_at.isoformat(),
         "invitation_token": raw_token,
+        "email_sent": email_sent,
     }
 
 

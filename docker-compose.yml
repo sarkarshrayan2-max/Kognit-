@@ -58,15 +58,15 @@ services:
       - ./uploads:/app/uploads
       - ./docker:/app/docker:ro
       
-      - huggingface_cache:/root/.cache/huggingface
+      - huggingface_cache:/home/kognit/.cache/huggingface
       
     environment:
       POSTGRES_HOST: postgres
       REDIS_HOST: redis
       QDRANT_HOST: qdrant
 
-      HF_HOME: /root/.cache/huggingface
-      FASTEMBED_CACHE_PATH: /root/.cache/huggingface/fastembed   
+      HF_HOME: /home/kognit/.cache/huggingface
+      FASTEMBED_CACHE_PATH: /home/kognit/.cache/huggingface/fastembed   
       HF_HUB_DISABLE_XET: "1"
       HF_HUB_DOWNLOAD_TIMEOUT: "120"      
       HF_HUB_ETAG_TIMEOUT: "60"

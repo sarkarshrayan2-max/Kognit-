@@ -40,6 +40,7 @@ from app.schemas.auth import (
     UserResponse,
 )
 from app.services.management.audit_service import record_audit_event
+from app.services.email.mailer import send_password_reset_email
 from app.services.management.permissions import (
     is_admin_or_above,
     is_super_admin,
@@ -512,6 +513,7 @@ def request_password_reset(
             minutes=settings.password_reset_expire_minutes
         )
         db.commit()
+        send_password_reset_email(user.email, raw_token)
         record_audit_event(
             db,
             action="auth.password_reset_requested",
