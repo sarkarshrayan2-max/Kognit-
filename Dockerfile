@@ -13,14 +13,13 @@ RUN pip install --no-cache-dir uv
 
 COPY pyproject.toml uv.lock ./
 
-RUN uv sync --frozen --no-dev
+RUN uv sync --frozen --no-dev \
+    && mkdir -p /app/uploads /home/kognit/.cache/huggingface \
+    && chown -R kognit:kognit /app /home/kognit/.cache
 
 COPY --chown=kognit:kognit app ./app
 COPY --chown=kognit:kognit alembic.ini ./
 COPY --chown=kognit:kognit alembic ./alembic
-
-RUN mkdir -p /app/uploads /home/kognit/.cache/huggingface \
-    && chown -R kognit:kognit /app /home/kognit/.cache
 
 ENV HF_HOME=/home/kognit/.cache/huggingface \
     FASTEMBED_CACHE_PATH=/home/kognit/.cache/huggingface/fastembed

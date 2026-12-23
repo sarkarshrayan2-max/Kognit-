@@ -60,7 +60,6 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
 async def security_headers_middleware(request: Request, call_next):
     response = await call_next(request)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
-    response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
     response.headers.setdefault(
         "Referrer-Policy",
         "strict-origin-when-cross-origin",
@@ -70,6 +69,12 @@ async def security_headers_middleware(request: Request, call_next):
         "camera=(), microphone=(), geolocation=(), payment=()",
     )
     path = request.url.path
+    if path.startswith("/documents/files/"):
+        # Allow trusted frontend origins to embed course PDFs inside the preview drawer
+        frame_ancestors = " ".join(["'self'", *settings.allowed_origins_list])
+        response.headers["Content-Security-Policy"] = f"frame-ancestors {frame_ancestors}"
+    else:
+        response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
     if path.startswith("/auth") or path.startswith("/chat") or path.startswith("/documents/jobs"):
         response.headers.setdefault("Cache-Control", "no-store")
     if settings.is_production:
