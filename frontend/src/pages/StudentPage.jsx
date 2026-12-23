@@ -10,7 +10,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
-import { apiFetch, getToken, setToken, streamChat } from '../lib/api'
+import { apiFetch, logoutRequest, streamChat } from '../lib/api'
 import AuthPage from './AuthPage'
 import ChatMessage from '../components/ChatMessage'
 import PdfDrawer from '../components/PdfDrawer'
@@ -64,16 +64,9 @@ export default function StudentPage() {
   const abortRef = useRef(null)
 
   const bootstrap = async () => {
-    const token = getToken('student')
-    if (!token) {
-      setUser(null)
-      setAuthChecked(true)
-      return
-    }
     try {
       const res = await apiFetch('/auth/me', {}, 'student')
       if (!res.ok) {
-        setToken(null, 'student')
         setUser(null)
         setAuthChecked(true)
         return
@@ -157,9 +150,9 @@ export default function StudentPage() {
     abortRef.current?.abort()
   }
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     abortRef.current?.abort()
-    setToken(null, 'student')
+    await logoutRequest('student')
     setUser(null)
     setMessages([])
     setSessions([])

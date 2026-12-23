@@ -25,6 +25,7 @@ class SessionManager:
         self.redis = redis.Redis(
             host=settings.redis_host,
             port=settings.redis_port,
+            password=settings.redis_password or None,
             decode_responses=True,
         )
 
@@ -153,13 +154,13 @@ class SessionManager:
         )
 
         try:
-            self.redis.setex(
+            self.redis.set(
                 key,
-                self.ttl_seconds,
                 json.dumps(
                     state,
                     ensure_ascii=False,
                 ),
+                ex=self.ttl_seconds,
             )
         except redis.exceptions.RedisError as exc:
             logger.warning(

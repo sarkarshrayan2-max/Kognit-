@@ -94,13 +94,7 @@ async def chat_stream_endpoint(
         )
 
     if not history:
-        history = [
-            {
-                "role": message.role,
-                "content": message.content,
-            }
-            for message in (payload.history or [])
-        ]
+        history = []
 
     if (
         not history

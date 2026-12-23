@@ -83,25 +83,24 @@ class ConversationRepository:
     def get_or_create(
         db: Session,
         session_id: str,
-        user_id: uuid.UUID | None = None,
+        user_id: uuid.UUID,
         course_id: int | None = None,
     ) -> Conversation:
+        if user_id is None:
+            raise ValueError("user_id is required to access a conversation.")
 
         conversation = db.scalar(
             select(Conversation).where(
-                Conversation.session_id == session_id
+                Conversation.user_id == user_id,
+                Conversation.session_id == session_id,
             )
         )
 
         if conversation:
             if course_id is not None:
                 conversation.course_id = course_id
-
-            if user_id is not None:
-                conversation.user_id = user_id
-
-            db.commit()
-            db.refresh(conversation)
+                db.commit()
+                db.refresh(conversation)
 
             return conversation
 
@@ -165,7 +164,7 @@ class MemoryRepository:
             existing.memory_value = memory_value
             existing.memory_type = memory_type
             existing.importance = importance
-            existing.metadata = metadata
+            existing.memory_metadata = metadata
 
             db.commit()
             db.refresh(existing)
@@ -178,7 +177,7 @@ class MemoryRepository:
             memory_value=memory_value,
             memory_type=memory_type,
             importance=importance,
-            metadata=metadata,
+            memory_metadata=metadata,
         )
 
         db.add(memory)

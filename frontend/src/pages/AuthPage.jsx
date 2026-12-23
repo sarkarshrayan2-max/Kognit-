@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, ShieldCheck } from 'lucide-react'
-import { loginRequest, registerRequest, setToken } from '../lib/api'
+import { loginRequest, registerRequest } from '../lib/api'
 
 export default function AuthPage({ mode = 'student', onAuthenticated, externalError = '' }) {
   const isAdmin = mode === 'admin'
@@ -22,8 +22,8 @@ export default function AuthPage({ mode = 'student', onAuthenticated, externalEr
       if (tab === 'register' && !isAdmin) {
         await registerRequest(name.trim(), email.trim(), password)
       }
-      const data = await loginRequest(email.trim(), password)
-      setToken(data.access_token, isAdmin ? 'admin' : 'student')
+      const scope = isAdmin ? 'admin' : 'student'
+      await loginRequest(email.trim(), password, scope)
       await onAuthenticated()
     } catch (err) {
       setError(err.message || 'Authentication failed.')

@@ -1,15 +1,15 @@
-
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.auth import require_admin
 from app.core.database import get_db
+from app.core.logging import audit_log
+from app.core.rate_limit import check_admin_rate_limit, get_client_ip
 from app.models.course import Course
 from app.models.user import User
 from app.services.database.repositories import CourseRepository
-
 
 router = APIRouter(
     prefix="/courses",
@@ -18,17 +18,19 @@ router = APIRouter(
 
 
 class CourseCreate(BaseModel):
-    code: str = Field(min_length=1, max_length=50)
+    code: str = Field(min_length=1, max_length=50, pattern=r"^[a-zA-Z0-9_-]+$")
     name: str = Field(min_length=1, max_length=255)
-    description: str | None = None
+    description: str | None = Field(default=None, max_length=1000)
 
 
 @router.post("")
 def create_course(
     data: CourseCreate,
+    request: Request,
     db: Session = Depends(get_db),
     current_admin: User = Depends(require_admin),
 ):
+    check_admin_rate_limit(str(current_admin.id))
     code = data.code.strip().upper()
     name = data.name.strip()
 
@@ -50,7 +52,16 @@ def create_course(
         db=db,
         code=code,
         name=name,
-        description=data.description,
+        description=data.description.strip() if data.description else None,
+    )
+
+    audit_log(
+        "course.create",
+        outcome="success",
+        user_id=str(current_admin.id),
+        role=current_admin.role,
+        client_ip=get_client_ip(request),
+        metadata={"course_code": course.code},
     )
 
     return {
@@ -65,9 +76,7 @@ def create_course(
 def list_courses(
     db: Session = Depends(get_db),
 ):
-    courses = db.scalars(
-        select(Course).order_by(Course.code)
-    ).all()
+    courses = db.scalars(select(Course).order_by(Course.code)).all()
 
     return {
         "courses": [

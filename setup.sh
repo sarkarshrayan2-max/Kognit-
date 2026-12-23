@@ -38,8 +38,11 @@ if [ ! -f ".env" ]; then
 
     if command -v openssl >/dev/null 2>&1; then
         JWT_SECRET="$(openssl rand -hex 32)"
+    elif command -v python3 >/dev/null 2>&1; then
+        JWT_SECRET="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
     else
-        JWT_SECRET="$(python3 -c 'import secrets; print(secrets.token_hex(32))' 2>/dev/null || date +%s%N)"
+        echo "Error: Neither openssl nor python3 is available to generate a secure JWT_SECRET_KEY."
+        exit 1
     fi
 
     python3 - "$GROQ_KEY" "$TAVILY_KEY" "$ADMIN_MAIL" "$ADMIN_PASS" "$JWT_SECRET" <<'PY'

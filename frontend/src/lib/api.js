@@ -1,33 +1,76 @@
 export const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:8000'
 
-const STUDENT_TOKEN_KEY = 'kognit_token'
-const ADMIN_TOKEN_KEY = 'kognit_admin_token'
+const CSRF_COOKIE_NAME = 'kognit_csrf_token'
+const STATE_CHANGING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 
-export function getToken(scope = 'student') {
-  return localStorage.getItem(scope === 'admin' ? ADMIN_TOKEN_KEY : STUDENT_TOKEN_KEY)
+function readCookie(name) {
+  if (typeof document === 'undefined') return ''
+  const prefix = `${name}=`
+  const parts = document.cookie.split(';')
+  for (const part of parts) {
+    const trimmed = part.trim()
+    if (trimmed.startsWith(prefix)) {
+      return decodeURIComponent(trimmed.slice(prefix.length))
+    }
+  }
+  return ''
 }
 
-export function setToken(token, scope = 'student') {
-  const key = scope === 'admin' ? ADMIN_TOKEN_KEY : STUDENT_TOKEN_KEY
-  if (token) localStorage.setItem(key, token)
-  else localStorage.removeItem(key)
+export function isSafeUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return false
+  const trimmed = rawUrl.trim()
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return true
+  try {
+    const parsed = new URL(trimmed, window.location.origin)
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:'
+  } catch {
+    return false
+  }
+}
+
+export function getToken() {
+  // Deprecated no-op: auth tokens live strictly in HttpOnly cookies.
+  return null
+}
+
+export function setToken() {
+  // Clean up any legacy tokens left from earlier versions.
+  try {
+    localStorage.removeItem('kognit_token')
+    localStorage.removeItem('kognit_admin_token')
+  } catch {
+    // Ignore storage errors in restricted contexts.
+  }
 }
 
 export async function apiFetch(path, options = {}, scope = 'student') {
   const headers = new Headers(options.headers || {})
-  const token = getToken(scope)
-  if (token) headers.set('Authorization', `Bearer ${token}`)
-  return fetch(`${API_BASE}${path}`, { ...options, headers })
+  headers.set('X-Kognit-Scope', scope === 'admin' ? 'admin' : 'student')
+
+  const method = (options.method || 'GET').toUpperCase()
+  if (STATE_CHANGING_METHODS.has(method)) {
+    const csrf = readCookie(CSRF_COOKIE_NAME)
+    if (csrf) headers.set('X-CSRF-Token', csrf)
+  }
+
+  return fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers,
+    credentials: 'include',
+  })
 }
 
-export async function loginRequest(email, password) {
+export async function loginRequest(email, password, scope = 'student') {
   const res = await fetch(`${API_BASE}/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password }),
+    credentials: 'include',
+    body: JSON.stringify({ email, password, scope }),
   })
   const data = await res.json().catch(() => ({}))
   if (!res.ok) throw new Error(data.detail || 'Invalid email or password.')
+  // Clear any legacy localStorage tokens.
+  setToken()
   return data
 }
 
@@ -35,11 +78,21 @@ export async function registerRequest(name, email, password) {
   const res = await fetch(`${API_BASE}/auth/register`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
     body: JSON.stringify({ name, email, password }),
   })
   const data = await res.json().catch(() => ({}))
   if (!res.ok) throw new Error(data.detail || 'Registration failed.')
   return data
+}
+
+export async function logoutRequest(scope = 'student') {
+  try {
+    await apiFetch('/auth/logout', { method: 'POST' }, scope)
+  } catch {
+    // Proceed clearing local state even if backend unreachable.
+  }
+  setToken()
 }
 
 export async function streamChat({ payload, onEvent, signal }) {

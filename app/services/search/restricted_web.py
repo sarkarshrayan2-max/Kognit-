@@ -4,6 +4,7 @@ from typing import Any, Dict, List, Optional
 from tavily import TavilyClient
 
 from app.core.config import settings
+from app.core.security import is_safe_external_url
 
 
 logger = logging.getLogger("kognit.web_search")
@@ -136,6 +137,10 @@ class RestrictedWebSearch:
 
                 
                 if not content:
+                    continue
+
+                if url and not is_safe_external_url(url, require_https=True):
+                    logger.warning("Blocked unsafe external URL from web search")
                     continue
 
                 web_chunks.append(

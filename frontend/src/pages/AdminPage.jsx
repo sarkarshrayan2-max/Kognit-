@@ -17,7 +17,7 @@ import {
   Upload,
   X,
 } from 'lucide-react'
-import { apiFetch, fileUrl, getToken, setToken } from '../lib/api'
+import { apiFetch, fileUrl, logoutRequest } from '../lib/api'
 import AuthPage from './AuthPage'
 import ThemeToggle from '../components/ThemeToggle'
 
@@ -139,23 +139,16 @@ export default function AdminPage() {
   const fileInputRef = useRef(null)
 
   const verifyAdmin = async () => {
-    const token = getToken('admin')
-    if (!token) {
-      setAdmin(null)
-      setAuthChecked(true)
-      return
-    }
     try {
       const res = await apiFetch('/auth/me', {}, 'admin')
       if (!res.ok) {
-        setToken(null, 'admin')
         setAdmin(null)
         setAuthChecked(true)
         return
       }
       const user = await res.json()
       if ((user.role || 'student').toLowerCase() !== 'admin') {
-        setToken(null, 'admin')
+        await logoutRequest('admin')
         setAdmin(null)
         setAuthError('Access denied: this is a student account. Administrator privileges are required.')
         setAuthChecked(true)
@@ -333,8 +326,8 @@ export default function AdminPage() {
     await loadDocs()
   }
 
-  const handleLogout = () => {
-    setToken(null, 'admin')
+  const handleLogout = async () => {
+    await logoutRequest('admin')
     setAdmin(null)
   }
 

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { FileText, Globe, ExternalLink, X, Eye } from 'lucide-react'
-import { fileUrl } from '../lib/api'
+import { fileUrl, isSafeUrl } from '../lib/api'
 
 function cleanFilename(name) {
   if (!name) return 'Course Document'
@@ -17,11 +17,12 @@ export default function CitationChips({ citations, onPreviewPdf }) {
       <div className="flex flex-wrap gap-1.5">
         {citations.map((cite, idx) => {
           const isWeb = cite.source_type === 'web'
-          const href = isWeb
+          const rawHref = isWeb
             ? cite.url
             : cite.document_id
               ? `${fileUrl(cite.document_id)}${cite.page ? `#page=${cite.page}` : ''}`
               : ''
+          const href = isSafeUrl(rawHref) ? rawHref : ''
 
           const isActive = selected === idx
 
