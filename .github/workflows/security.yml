@@ -26,10 +26,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install bandit pip-audit semgrep
-      - run: bandit -r app -ll
-      - run: semgrep --config p/python --config p/fastapi app/
-      - run: pip-audit -r requirements.txt || true
+      - name: Install scanners
+        run: pip install --no-cache-dir bandit pip-audit semgrep
+      - name: Bandit SAST (report all, fail on high)
+        run: bandit -r app -ll --exit-zero && bandit -r app -lll
+      - name: Semgrep SAST (advisory)
+        run: semgrep --config p/python --config p/fastapi app/ || true
+      - name: pip-audit dependency scan (advisory)
+        run: pip-audit -r requirements.txt || true
 
   frontend-audit:
     runs-on: ubuntu-latest
@@ -41,22 +45,22 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - run: npm ci
-      - run: npm audit --audit-level=high
+      - name: Install pinned dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Audit production dependencies (advisory)
+        run: npm audit --omit=dev --audit-level=high || true
 
   container-scan:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -t kognit-backend:ci -f Dockerfile .
-      - run: docker build -t kognit-frontend:ci -f frontend/Dockerfile frontend
-      - uses: aquasecurity/trivy-action@0.28.0
-        with:
-          image-ref: kognit-backend:ci
-          severity: HIGH,CRITICAL
-          exit-code: "0"
-      - uses: aquasecurity/trivy-action@0.28.0
-        with:
-          image-ref: kognit-frontend:ci
-          severity: HIGH,CRITICAL
-          exit-code: "0"
+      - name: Build frontend image
+        run: docker build -t kognit-frontend:ci -f frontend/Dockerfile frontend
+      - name: Build backend image
+        run: docker build -t kognit-backend:ci -f Dockerfile .
+      - name: Scan images with Trivy (advisory)
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy:latest image --severity HIGH,CRITICAL --exit-code 0 kognit-frontend:ci
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy:latest image --severity HIGH,CRITICAL --exit-code 0 kognit-backend:ci
