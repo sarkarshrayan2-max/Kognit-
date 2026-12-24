@@ -161,6 +161,12 @@ docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --no-deps c
 ## 5. Quick Command Reference
 
 ```powershell
+# Stop all services cleanly (preserves DB, uploads, and cached ML models)
+docker compose -f docker-compose.prod.yml --env-file .env.prod stop
+
+# Start all services again (fast; skips model downloads)
+docker compose -f docker-compose.prod.yml --env-file .env.prod up -d
+
 # Check container status
 docker compose -f docker-compose.prod.yml --env-file .env.prod ps
 
