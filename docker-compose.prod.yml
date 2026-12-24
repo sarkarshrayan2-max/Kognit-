@@ -104,7 +104,7 @@ services:
       - ./frontend/nginx.prod.conf:/etc/nginx/conf.d/default.conf:ro
     # Localhost-only binding for health checks on the college PC itself
     ports:
-      - "127.0.0.1:8080:80"
+      - "127.0.0.1:8081:80"
     depends_on:
       backend:
         condition: service_healthy
@@ -113,7 +113,8 @@ services:
   cloudflared:
     image: cloudflare/cloudflared:latest
     container_name: kognit-cloudflared
-    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN:?Set CLOUDFLARE_TUNNEL_TOKEN in .env.prod}
+    # Temporary quick tunnel for HTTPS testing (named tunnel token is kept in .env.prod)
+    command: tunnel --no-autoupdate --url http://frontend:80
     depends_on:
       - frontend
     restart: unless-stopped

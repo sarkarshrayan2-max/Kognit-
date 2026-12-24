@@ -28,7 +28,39 @@ export default function UserDetailsPage() {
     load()
   }, [userId])
 
+  const handleSuspend = async () => {
+    setError('')
+    setNotice('')
+    const reason = window.prompt('Enter suspension reason:')
+    if (!reason || reason.trim().length < 3) return
+    const res = await apiFetch(
+      `/management/suspensions/${userId}/suspend`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: reason.trim() }),
+      },
+      'admin'
+    )
+    const json = await res.json().catch(() => ({}))
+    if (!res.ok) return setError(json.detail || 'Suspension failed.')
+    setNotice(`Suspended ${json.email}.`)
+    load()
+  }
+
+  const handleActivate = async () => {
+    setError('')
+    setNotice('')
+    const wasPending = data?.account_status === 'pending_approval'
+    const res = await apiFetch(`/management/suspensions/${userId}/reactivate`, { method: 'POST' }, 'admin')
+    const json = await res.json().catch(() => ({}))
+    if (!res.ok) return setError(json.detail || (wasPending ? 'Approval failed.' : 'Reactivation failed.'))
+    setNotice(`${wasPending ? 'Approved' : 'Reactivated'} ${json.email}.`)
+    load()
+  }
+
   const updateRole = async () => {
+    setError('')
     setNotice('')
     const res = await apiFetch(
       `/management/roles/${userId}`,
@@ -91,6 +123,23 @@ export default function UserDetailsPage() {
                 <button onClick={updateRole} className="px-3 py-1.5 rounded-lg bg-teal-700 text-white text-[13px]">
                   Update role
                 </button>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 pt-2">
+                {data.account_status === 'pending_approval' && (
+                  <button onClick={handleActivate} className="px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-[13px]">
+                    Approve account
+                  </button>
+                )}
+                {(data.account_status === 'suspended' || data.account_status === 'deactivated') && (
+                  <button onClick={handleActivate} className="px-3 py-1.5 rounded-lg bg-teal-700 text-white text-[13px]">
+                    Reactivate account
+                  </button>
+                )}
+                {(data.account_status === 'active' || data.account_status === 'pending_approval') && (
+                  <button onClick={handleSuspend} className="px-3 py-1.5 rounded-lg border border-red-300 text-red-700 text-[13px]">
+                    Suspend account
+                  </button>
+                )}
               </div>
               {data.suspension_reason && (
                 <div className="p-3 rounded-lg bg-amber-50 text-amber-800 text-[12px]">

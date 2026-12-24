@@ -68,6 +68,8 @@ export default function UsersPage() {
   }
 
   const handleSuspend = async (userId) => {
+    setError('')
+    setNotice('')
     const reason = window.prompt('Enter suspension reason:')
     if (!reason || reason.trim().length < 3) return
     const res = await apiFetch(
@@ -88,14 +90,17 @@ export default function UsersPage() {
     loadUsers()
   }
 
-  const handleReactivate = async (userId) => {
+  const handleReactivate = async (userId, previousStatus) => {
+    setError('')
+    setNotice('')
     const res = await apiFetch(`/management/suspensions/${userId}/reactivate`, { method: 'POST' }, 'admin')
     const data = await res.json().catch(() => ({}))
     if (!res.ok) {
-      setError(data.detail || 'Reactivation failed.')
+      setError(data.detail || (previousStatus === 'pending_approval' ? 'Approval failed.' : 'Reactivation failed.'))
       return
     }
-    setNotice(`Reactivated ${data.email}.`)
+    const verb = previousStatus === 'pending_approval' ? 'Approved' : 'Reactivated'
+    setNotice(`${verb} ${data.email}.`)
     loadUsers()
   }
 
@@ -237,6 +242,10 @@ export default function UsersPage() {
                       <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${
                         u.account_status === 'active'
                           ? 'bg-emerald-50 text-emerald-700'
+                          : u.account_status === 'suspended'
+                          ? 'bg-red-50 text-red-700'
+                          : u.account_status === 'deactivated'
+                          ? 'bg-stone-100 text-stone-600'
                           : 'bg-amber-50 text-amber-700'
                       }`}>
                         {u.account_status}
@@ -245,15 +254,27 @@ export default function UsersPage() {
                     <td className="p-3 text-stone-500 text-[12px]">
                       {u.last_login_at ? new Date(u.last_login_at).toLocaleString() : 'Never'}
                     </td>
-                    <td className="p-3 text-right space-x-2">
+                    <td className="p-3 text-right space-x-2 whitespace-nowrap">
                       <Link to={`/admin/users/${u.id}`} className="text-[12px] text-stone-600 hover:underline">
                         Details
                       </Link>
-                      {u.account_status === 'suspended' ? (
-                        <button onClick={() => handleReactivate(u.id)} className="text-[12px] text-teal-700 hover:underline">
+                      {u.account_status === 'pending_approval' && (
+                        <button
+                          onClick={() => handleReactivate(u.id, u.account_status)}
+                          className="text-[12px] font-medium text-emerald-700 hover:underline"
+                        >
+                          Approve
+                        </button>
+                      )}
+                      {(u.account_status === 'suspended' || u.account_status === 'deactivated') && (
+                        <button
+                          onClick={() => handleReactivate(u.id, u.account_status)}
+                          className="text-[12px] text-teal-700 hover:underline"
+                        >
                           Reactivate
                         </button>
-                      ) : (
+                      )}
+                      {(u.account_status === 'active' || u.account_status === 'pending_approval') && (
                         <button onClick={() => handleSuspend(u.id)} className="text-[12px] text-red-600 hover:underline">
                           Suspend
                         </button>
