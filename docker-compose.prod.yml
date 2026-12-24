@@ -1,0 +1,125 @@
+# Production CPU deployment for a college desktop / lab PC + Cloudflare Tunnel.
+# Usage:
+#   cp .env.prod.example .env.prod   # fill in real secrets
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+#
+# All data stores (Postgres, Redis, Qdrant) and the backend stay strictly on the
+# internal Docker network. Only outbound Cloudflare Tunnel traffic leaves the box.
+
+services:
+  postgres:
+    image: postgres:17
+    container_name: kognit-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-kognit_db}
+      POSTGRES_USER: ${POSTGRES_USER:-kognit_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.prod}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-kognit_admin} -d ${POSTGRES_DB:-kognit_db}"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: kognit-redis
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env.prod}"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$REDIS_PASSWORD\" ping | grep -q PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env.prod}
+    restart: unless-stopped
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: kognit-qdrant
+    environment:
+      QDRANT__SERVICE__API_KEY: ${QDRANT_API_KEY:?Set QDRANT_API_KEY in .env.prod}
+    volumes:
+      - qdrant_data:/qdrant/storage
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: kognit-backend:prod
+    container_name: kognit-backend
+    entrypoint: ["uv", "run", "--no-sync", "python", "/app/docker/start.py"]
+    env_file:
+      - .env.prod
+    volumes:
+      - ./uploads:/app/uploads
+      - ./docker:/app/docker:ro
+      - huggingface_cache:/home/kognit/.cache/huggingface
+    environment:
+      ENVIRONMENT: production
+      POSTGRES_HOST: postgres
+      REDIS_HOST: redis
+      QDRANT_HOST: qdrant
+      COOKIE_SECURE: "true"
+      RATE_LIMIT_FAIL_CLOSED: "true"
+      # CPU-only full-precision models (swap to quantized models later if needed)
+      DENSE_MODEL: ${DENSE_MODEL:-BAAI/bge-large-en-v1.5}
+      SPARSE_MODEL: ${SPARSE_MODEL:-Qdrant/bm25}
+      RERANKER_MODEL: ${RERANKER_MODEL:-BAAI/bge-reranker-large}
+      HF_HOME: /home/kognit/.cache/huggingface
+      FASTEMBED_CACHE_PATH: /home/kognit/.cache/huggingface/fastembed
+      HF_HUB_DISABLE_XET: "1"
+      HF_HUB_DOWNLOAD_TIMEOUT: "120"
+      HF_HUB_ETAG_TIMEOUT: "60"
+      HF_TOKEN: ${HF_TOKEN:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 900s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE: /api
+    image: kognit-frontend:prod
+    container_name: kognit-frontend
+    volumes:
+      - ./frontend/nginx.prod.conf:/etc/nginx/conf.d/default.conf:ro
+    # Localhost-only binding for health checks on the college PC itself
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: kognit-cloudflared
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN:?Set CLOUDFLARE_TUNNEL_TOKEN in .env.prod}
+    depends_on:
+      - frontend
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
+  qdrant_data:
+  huggingface_cache:

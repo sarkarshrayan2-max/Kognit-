@@ -10,5 +10,6 @@ wheels/
 .venv
 
 .env
+.env.prod
 uploads/
 storage/
