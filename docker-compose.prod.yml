@@ -113,8 +113,7 @@ services:
   cloudflared:
     image: cloudflare/cloudflared:latest
     container_name: kognit-cloudflared
-    # Temporary quick tunnel for HTTPS testing (named tunnel token is kept in .env.prod)
-    command: tunnel --no-autoupdate --url http://frontend:80
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN:?Set CLOUDFLARE_TUNNEL_TOKEN in .env.prod}
     depends_on:
       - frontend
     restart: unless-stopped
