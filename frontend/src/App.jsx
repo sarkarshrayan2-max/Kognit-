@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import StudentPage from './pages/StudentPage'
 import AdminPage from './pages/AdminPage'
+import NotFoundPage from './pages/NotFoundPage'
 import UsersPage from './pages/admin/UsersPage'
 import UserDetailsPage from './pages/admin/UserDetailsPage'
 import ActivityPage from './pages/admin/ActivityPage'
@@ -23,7 +24,7 @@ export default function App() {
       <Route path="/admin/quotas" element={<QuotaSettingsPage />} />
       <Route path="/admin/docs" element={<DocumentationPage />} />
       <Route path="/admin.html" element={<Navigate to="/admin" replace />} />
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   )
 }
