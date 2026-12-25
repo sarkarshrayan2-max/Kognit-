@@ -28,7 +28,9 @@ git clone https://github.com/sarkarshrayan2-max/Kognit-.git; cd Kognit-; .\setup
 ### URLs
 | Service | URL | Notes |
 |---|---|---|
-| **Student UI** | `http://localhost:5500` | Streaming chat, session history, inline PDF preview drawer, dark mode, verification badges |
+| **Landing page** | `http://localhost:5500/` | Public landing page, short docs, and architecture diagram |
+| **Student UI** | `http://localhost:5500/app` | Streaming chat, session history, inline PDF preview drawer, dark mode, verification badges (login required) |
+| **Docs** | `http://localhost:5500/docs` | Public student/faculty guide |
 | **Admin Panel** | `http://localhost:5500/admin` | Admin accounts only — tree sidebar (`Home → Upload & Documents / Analytics`), drag-and-drop PDF upload, subject charts, course creation |
 | **API Docs (Swagger)** | `http://localhost:8000/docs` | Interactive FastAPI documentation |
 | **Health Check** | `http://localhost:8000/health` | Service and Qdrant status |
@@ -37,40 +39,61 @@ git clone https://github.com/sarkarshrayan2-max/Kognit-.git; cd Kognit-; .\setup
 
 ## Architecture
 
-```text
+### Routing
+\`\`\`text
 React + Vite + Tailwind v4 (nginx :5500)
-   ├── /       Student Assistant (Chat, PDF Drawer, Dark Mode)
-   └── /admin  Admin Console (Tree Nav: Upload & Docs / Analytics)
-                 │
-                 ▼
-          FastAPI Gateway (:8000)
-                 │
-                 ▼
-       LangGraph Orchestrator
-  ┌──────────────┼────────────────────┐
-  ▼              ▼                    ▼
-Condenser   Hybrid Retrieval     CRAG + Citations
-(Intent,    (BGE-large + BM25    (CORRECT / COURSE_AND_WEB /
-Mixed-      + RRF + BGE-         WEB_FALLBACK / OUT_OF_SCOPE /
-Intent,     reranker-large)      CONVERSATION_HISTORY)
-History)                              │
-                                      ▼
-                        Groq Streaming Generation
-                                      │
-                                      ▼
-                   Post-Stream AnswerVerifier + Grounding
-                                      │
-        ┌─────────────────────────────┼─────────────────────────────┐
-        ▼                             ▼                             ▼
-   PostgreSQL                       Redis                        Qdrant
-(Users/Roles, Courses,        (Session State &             (Course Vectors,
- Docs, Chat History)           Chat Context)               v2 Chunks & Tables)
-```
+   ├── /         Landing page (public: what Kognit does, docs, architecture)
+   ├── /docs     Public student & faculty guide
+   ├── /app      Student Assistant (login, then chat, PDF drawer, dark mode)
+   ├── /app/c/:sessionId  Open an existing chat session
+   └── /admin    Admin Console (tree sidebar: Upload & Docs / Analytics)
+\`\`\`
+
+### Request flow (asking a question)
+Student → React web app (nginx) → FastAPI → LangGraph pipeline:
+
+1. Condense the question and detect intent. Greetings, off-topic questions, and chat-history questions are answered here without retrieval.
+2. Load long-term memory.
+3. Hybrid retrieval: dense (BGE-large) + sparse (BM25), rank fusion, BGE reranker.
+4. CRAG routing: use course material, add web sources, fall back to web, or decline as out of scope.
+5. Generate and stream the answer (Groq).
+6. After streaming: verify the answer against its sources and show the Verified / Needs Review badge.
+
+\`\`\`text
+                       FastAPI Gateway (:8000)
+                              │
+                              ▼
+                    LangGraph Orchestrator
+   ┌────────────────┼─────────────────────────┐
+   ▼                ▼                         ▼
+Condenser      Hybrid Retrieval          CRAG + Citations
+(Intent,       (BGE-large + BM25         (CORRECT / COURSE_AND_WEB /
+Mixed-         + RRF + BGE-              WEB_FALLBACK / OUT_OF_SCOPE /
+Intent,        reranker-large)           CONVERSATION_HISTORY)
+History)                                          │
+                                                  ▼
+                                    Groq Streaming Generation
+                                                  │
+                                                  ▼
+                           Post-Stream AnswerVerifier + Grounding
+                                                  │
+        ┌─────────────────────────────────────────┼─────────────────────┐
+        ▼                                         ▼                     ▼
+   PostgreSQL                                   Redis                 Qdrant
+(Users/Roles,     (Session State &       (Course Vectors,
+ Courses,          Chat Context)         v2 Chunks & Tables)
+ Docs, Chat History)
+\`\`\`
+
+### Adding course material (Flow B)
+Faculty / admin → upload PDF → extract text and tables (OCR when needed) → chunk → embed → Qdrant.
+
+**Data stores:** Qdrant (vectors), PostgreSQL (users, courses, documents, chats), Redis (sessions, rate limits). **External services:** Groq (language model), Tavily (web search limited to approved domains).
 
 ### Key Features
 - **Independent Student & Admin portals** with backend RBAC enforcement (`401` unauthenticated, `403` non-admin on `POST /documents/upload`, `DELETE /documents`, `PATCH /documents/{id}/course`, and `POST /courses`).
 - **Modern React + Vite + Tailwind v4 UI:**
-  - **Student UI (`/`):** Responsive sidebar, session threads with delete, course picker, starter prompts, **Stop generation** button (`AbortController`), **inline side-by-side PDF preview drawer** (`#page=N`, `Esc` to close), KaTeX math rendering, copy answer button, and **dark mode toggle**.
+  - **Student UI (`/app`):** Responsive sidebar, session threads with delete, course picker, starter prompts, **Stop generation** button (`AbortController`), **inline side-by-side PDF preview drawer** (`#page=N`, `Esc` to close), KaTeX math rendering, copy answer button, and **dark mode toggle**.
   - **Admin Console (`/admin`):** Full-width layout with collapsible **tree sidebar** (`Home → Upload & Documents / Analytics`), drag-and-drop PDF upload with background job polling, native/printed-scan tip banner, spinning Refresh button, inline **Add course** form, **medium bar charts** for Documents & Vector Chunks per subject, and clickable subject coverage cards.
 - **Hybrid Ingestion (`chunking_version = v2`):**
   - Native PyMuPDF text extraction, Markdown table extraction (`page.find_tables()`), structure-aware chunking with heading carry-over, and conditional Tesseract OCR fallback.

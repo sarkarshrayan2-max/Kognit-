@@ -1,30 +1,46 @@
+import React, { Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
-import StudentPage from './pages/StudentPage'
-import AdminPage from './pages/AdminPage'
-import NotFoundPage from './pages/NotFoundPage'
-import UsersPage from './pages/admin/UsersPage'
-import UserDetailsPage from './pages/admin/UserDetailsPage'
-import ActivityPage from './pages/admin/ActivityPage'
-import AnalyticsPage from './pages/admin/AnalyticsPage'
-import QuotaSettingsPage from './pages/admin/QuotaSettingsPage'
-import DocumentationPage from './pages/admin/DocumentationPage'
+
+const LandingPage = React.lazy(() => import('./pages/LandingPage'))
+const DocsPage = React.lazy(() => import('./pages/DocsPage'))
+const StudentPage = React.lazy(() => import('./pages/StudentPage'))
+const AdminPage = React.lazy(() => import('./pages/AdminPage'))
+const NotFoundPage = React.lazy(() => import('./pages/NotFoundPage'))
+const UsersPage = React.lazy(() => import('./pages/admin/UsersPage'))
+const UserDetailsPage = React.lazy(() => import('./pages/admin/UserDetailsPage'))
+const ActivityPage = React.lazy(() => import('./pages/admin/ActivityPage'))
+const AnalyticsPage = React.lazy(() => import('./pages/admin/AnalyticsPage'))
+const QuotaSettingsPage = React.lazy(() => import('./pages/admin/QuotaSettingsPage'))
+const DocumentationPage = React.lazy(() => import('./pages/admin/DocumentationPage'))
+
+function LazyFallback() {
+  return null
+}
 
 export default function App() {
   return (
-    <Routes>
-      <Route path="/" element={<StudentPage />} />
-      <Route path="/c/:sessionId" element={<StudentPage />} />
-      <Route path="/admin" element={<AdminPage />} />
-      <Route path="/admin/users" element={<UsersPage />} />
-      <Route path="/admin/users/:userId" element={<UserDetailsPage />} />
-      <Route path="/admin/roles" element={<Navigate to="/admin/docs" replace />} />
-      <Route path="/admin/attendance" element={<Navigate to="/admin/docs" replace />} />
-      <Route path="/admin/activity" element={<ActivityPage />} />
-      <Route path="/admin/analytics" element={<AnalyticsPage />} />
-      <Route path="/admin/quotas" element={<QuotaSettingsPage />} />
-      <Route path="/admin/docs" element={<DocumentationPage />} />
-      <Route path="/admin.html" element={<Navigate to="/admin" replace />} />
-      <Route path="*" element={<NotFoundPage />} />
-    </Routes>
+    <Suspense fallback={<LazyFallback />}>
+      <Routes>
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/docs" element={<DocsPage />} />
+        <Route path="/app" element={<StudentPage />} />
+        <Route path="/app/c/:sessionId" element={<StudentPage />} />
+        <Route
+          path="/c/:sessionId"
+          element={<Navigate to="/app/c/:sessionId" replace />}
+        />
+        <Route path="/admin" element={<AdminPage />} />
+        <Route path="/admin/users" element={<UsersPage />} />
+        <Route path="/admin/users/:userId" element={<UserDetailsPage />} />
+        <Route path="/admin/roles" element={<Navigate to="/admin/docs" replace />} />
+        <Route path="/admin/attendance" element={<Navigate to="/admin/docs" replace />} />
+        <Route path="/admin/activity" element={<ActivityPage />} />
+        <Route path="/admin/analytics" element={<AnalyticsPage />} />
+        <Route path="/admin/quotas" element={<QuotaSettingsPage />} />
+        <Route path="/admin/docs" element={<DocumentationPage />} />
+        <Route path="/admin.html" element={<Navigate to="/admin" replace />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+    </Suspense>
   )
 }

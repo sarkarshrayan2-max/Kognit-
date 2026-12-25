@@ -173,14 +173,10 @@ export default function AuthPage({ mode = 'student', onAuthenticated, externalEr
               : 'Answers grounded in verified course materials.'}
           </span>
           {isAdmin ? (
-            <Link to="/" className="text-stone-700 hover:text-stone-900 font-medium">
+            <Link to="/app" className="text-stone-700 hover:text-stone-900 font-medium">
               Student UI →
             </Link>
-          ) : (
-            <Link to="/admin" className="text-stone-500 hover:text-stone-800">
-              Admin
-            </Link>
-          )}
+          ) : null}
         </div>
       </div>
     </div>

@@ -216,7 +216,7 @@ export default function AdminTreeSidebar({
             </div>
           )}
           <Link
-            to="/"
+            to="/app"
             className="btn-press w-full flex items-center justify-center px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-subtle)] text-[12.5px] font-medium text-[var(--ink-soft)] hover:text-[var(--ink)]"
           >
             Open Student UI

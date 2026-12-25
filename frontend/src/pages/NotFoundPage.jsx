@@ -31,7 +31,7 @@ export default function NotFoundPage() {
           </button>
           <button
             type="button"
-            onClick={() => navigate('/', { replace: true })}
+            onClick={() => navigate('/app', { replace: true })}
             className="btn-press inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] transition-colors shadow-sm"
             aria-label="Start a new study session"
           >

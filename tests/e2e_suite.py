@@ -210,7 +210,7 @@ def run() -> int:
 
         assets = re.findall(r'(?:src|href)="(/assets/[^"]+)"', html)
         record("Frontend HTML references built Vite assets", len(assets) >= 2, f"{len(assets)} assets")
-        for route in ["/admin", "/admin/users", "/admin/activity", "/admin/analytics", "/admin/quotas", "/admin/docs"]:
+        for route in ["/", "/docs", "/app", "/admin", "/admin/users", "/admin/activity", "/admin/analytics", "/admin/quotas", "/admin/docs"]:
             rc, _, _ = http_req("GET", f"{FRONTEND_BASE}{route}")
             record(f"Frontend route {route} returns 200", rc == 200, f"HTTP {rc}")
 

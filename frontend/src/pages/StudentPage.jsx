@@ -78,7 +78,7 @@ export default function StudentPage() {
         const opened = await openSession(routeSessionId, { updateUrl: false })
         if (!opened) {
           setSessionId(newSessionId())
-          navigate('/', { replace: true })
+          navigate('/app', { replace: true })
         }
       }
     } catch {
@@ -110,7 +110,7 @@ export default function StudentPage() {
     setSessionId(id)
     setSidebarOpen(false)
     if (updateUrl) {
-      navigate(`/c/${encodeURIComponent(id)}`)
+      navigate(`/app/c/${encodeURIComponent(id)}`)
     }
     const res = await apiFetch(`/chat/session/${encodeURIComponent(id)}`, {}, 'student')
     if (!res.ok) return false
@@ -142,7 +142,7 @@ export default function StudentPage() {
     setChatError('')
     setSidebarOpen(false)
     setPreviewCitation(null)
-    navigate('/')
+    navigate('/app')
     textareaRef.current?.focus()
   }
 
@@ -157,7 +157,7 @@ export default function StudentPage() {
     setMessages([])
     setSessions([])
     setPreviewCitation(null)
-    navigate('/', { replace: true })
+    navigate('/app', { replace: true })
   }
 
   useEffect(() => {
@@ -195,7 +195,7 @@ export default function StudentPage() {
     setMessages((prev) => [...prev, userMsg, assistantMsg])
     setStreaming(true)
     if (!routeSessionId) {
-      navigate(`/c/${encodeURIComponent(sessionId)}`, { replace: true })
+      navigate(`/app/c/${encodeURIComponent(sessionId)}`, { replace: true })
     }
 
     const controller = new AbortController()

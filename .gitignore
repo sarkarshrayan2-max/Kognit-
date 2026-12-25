@@ -13,3 +13,4 @@ wheels/
 .env.prod
 uploads/
 storage/
+node_modules/

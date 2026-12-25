@@ -53,7 +53,7 @@ def send_email(
 
 def send_password_reset_email(to_email: str, reset_token: str) -> bool:
     base = (settings.app_public_url or "http://localhost:5500").rstrip("/")
-    link = f"{base}/?reset_token={reset_token}"
+    link = f"{base}/app?reset_token={reset_token}"
     body = (
         "A password reset was requested for your KOGNIT account.\n\n"
         f"Use this link within {settings.password_reset_expire_minutes} minutes:\n"
@@ -65,7 +65,7 @@ def send_password_reset_email(to_email: str, reset_token: str) -> bool:
 
 def send_invitation_email(to_email: str, role: str, invitation_token: str) -> bool:
     base = (settings.app_public_url or "http://localhost:5500").rstrip("/")
-    link = f"{base}/?invite={invitation_token}"
+    link = f"{base}/app?invite={invitation_token}"
     body = (
         f"You have been invited to join KOGNIT with the role: {role}.\n\n"
         f"Complete your registration within {settings.invitation_expire_hours} hours:\n"
