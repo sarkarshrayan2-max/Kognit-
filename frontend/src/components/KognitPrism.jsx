@@ -84,6 +84,7 @@ export default function KognitPrism() {
 
     let width = 0
     let height = 0
+    let redrawOnResize = null
     const dpr = Math.min(window.devicePixelRatio || 1, 2)
 
     const resize = () => {
@@ -93,6 +94,7 @@ export default function KognitPrism() {
       canvas.width = Math.round(width * dpr)
       canvas.height = Math.round(height * dpr)
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      if (reduceMotion && redrawOnResize) redrawOnResize()
     }
     resize()
     window.addEventListener('resize', resize)
@@ -275,6 +277,7 @@ export default function KognitPrism() {
       if (!reduceMotion) rafId = requestAnimationFrame(draw)
     }
 
+    redrawOnResize = draw
     draw()
 
     return () => {

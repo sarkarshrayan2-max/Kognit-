@@ -302,7 +302,11 @@ export default function StudentPage() {
     )
   }
 
-  if (!user) {
+  const hasResetToken =
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).has('reset_token')
+
+  if (!user || hasResetToken) {
     return <AuthPage mode="student" onAuthenticated={bootstrap} />
   }
 

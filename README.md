@@ -40,14 +40,14 @@ git clone https://github.com/sarkarshrayan2-max/Kognit-.git; cd Kognit-; .\setup
 ## Architecture
 
 ### Routing
-\`\`\`text
+```text
 React + Vite + Tailwind v4 (nginx :5500)
    ├── /         Landing page (public: what Kognit does, docs, architecture)
    ├── /docs     Public student & faculty guide
    ├── /app      Student Assistant (login, then chat, PDF drawer, dark mode)
    ├── /app/c/:sessionId  Open an existing chat session
    └── /admin    Admin Console (tree sidebar: Upload & Docs / Analytics)
-\`\`\`
+```
 
 ### Request flow (asking a question)
 Student → React web app (nginx) → FastAPI → LangGraph pipeline:
@@ -59,7 +59,7 @@ Student → React web app (nginx) → FastAPI → LangGraph pipeline:
 5. Generate and stream the answer (Groq).
 6. After streaming: verify the answer against its sources and show the Verified / Needs Review badge.
 
-\`\`\`text
+```text
                        FastAPI Gateway (:8000)
                               │
                               ▼
@@ -83,7 +83,7 @@ History)                                          │
 (Users/Roles,     (Session State &       (Course Vectors,
  Courses,          Chat Context)         v2 Chunks & Tables)
  Docs, Chat History)
-\`\`\`
+```
 
 ### Adding course material (Flow B)
 Faculty / admin → upload PDF → extract text and tables (OCR when needed) → chunk → embed → Qdrant.
