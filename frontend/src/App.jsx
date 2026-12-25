@@ -2,6 +2,8 @@ import React, { Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 
 const LandingPage = React.lazy(() => import('./pages/LandingPage'))
+const RetrievalPage = React.lazy(() => import('./pages/RetrievalPage'))
+const ArchitecturePage = React.lazy(() => import('./pages/ArchitecturePage'))
 const DocsPage = React.lazy(() => import('./pages/DocsPage'))
 const StudentPage = React.lazy(() => import('./pages/StudentPage'))
 const AdminPage = React.lazy(() => import('./pages/AdminPage'))
@@ -22,6 +24,8 @@ export default function App() {
     <Suspense fallback={<LazyFallback />}>
       <Routes>
         <Route path="/" element={<LandingPage />} />
+        <Route path="/retrieval" element={<RetrievalPage />} />
+        <Route path="/architecture" element={<ArchitecturePage />} />
         <Route path="/docs" element={<DocsPage />} />
         <Route path="/app" element={<StudentPage />} />
         <Route path="/app/c/:sessionId" element={<StudentPage />} />

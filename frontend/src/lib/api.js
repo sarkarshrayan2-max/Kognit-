@@ -74,15 +74,29 @@ export async function loginRequest(email, password, scope = 'student') {
   return data
 }
 
-export async function registerRequest(name, email, password) {
+export async function registerRequest(name, email, password, invitationToken = '') {
+  const body = { name, email, password }
+  if (invitationToken) body.invitation_token = invitationToken
   const res = await fetch(`${API_BASE}/auth/register`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     credentials: 'include',
-    body: JSON.stringify({ name, email, password }),
+    body: JSON.stringify(body),
   })
   const data = await res.json().catch(() => ({}))
   if (!res.ok) throw new Error(data.detail || 'Registration failed.')
+  return data
+}
+
+export async function confirmPasswordResetRequest(token, newPassword) {
+  const res = await fetch(`${API_BASE}/auth/password-reset/confirm`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify({ token, new_password: newPassword }),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.detail || 'Password reset failed.')
   return data
 }
 

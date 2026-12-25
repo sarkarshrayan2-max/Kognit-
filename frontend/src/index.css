@@ -225,12 +225,258 @@ html.dark {
   padding: 0.35rem 0;
 }
 
+/* Pure CSS 3D KOGNIT cube (Resend-inspired, zero dependencies) */
+.kognit-cube-scene {
+  --cube-size: 156px;
+  position: relative;
+  width: 240px;
+  height: 220px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 900px;
+}
+
+@media (min-width: 1024px) {
+  .kognit-cube-scene {
+    --cube-size: 176px;
+    width: 280px;
+    height: 240px;
+  }
+}
+
+.kognit-cube-glow {
+  position: absolute;
+  width: 200px;
+  height: 200px;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle,
+    rgba(20, 184, 166, 0.28) 0%,
+    rgba(15, 118, 110, 0.1) 45%,
+    transparent 72%
+  );
+  filter: blur(18px);
+  pointer-events: none;
+}
+
+.kognit-cube-tilt {
+  width: var(--cube-size);
+  height: var(--cube-size);
+  transform-style: preserve-3d;
+  transition: transform 280ms var(--ease-out);
+}
+
+.kognit-cube {
+  position: relative;
+  width: var(--cube-size);
+  height: var(--cube-size);
+  transform-style: preserve-3d;
+  animation: kognit-cube-spin 22s linear infinite;
+}
+
+@keyframes kognit-cube-spin {
+  0% {
+    transform: rotateX(-22deg) rotateY(0deg);
+  }
+  50% {
+    transform: rotateX(18deg) rotateY(180deg);
+  }
+  100% {
+    transform: rotateX(-22deg) rotateY(360deg);
+  }
+}
+
+.kognit-cube-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  padding: 8px;
+  background: linear-gradient(145deg, #1c1917 0%, #0c0a09 100%);
+  border: 1px solid rgba(45, 212, 191, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 0 24px rgba(15, 118, 110, 0.16),
+    0 0 22px rgba(20, 184, 166, 0.08);
+  backface-visibility: hidden;
+  overflow: hidden;
+}
+
+.kognit-cube-grid {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.kognit-cube-tile {
+  border-radius: 6px;
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.06) 0%,
+    rgba(255, 255, 255, 0.015) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.kognit-cube-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.kognit-cube-glyph {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #f5f5f4;
+  text-shadow: 0 2px 14px rgba(45, 212, 191, 0.45);
+}
+
+.kognit-cube-sub {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  color: #5eead4;
+  opacity: 0.85;
+}
+
+/* Obsidian landing page effects (Resend-inspired, CSP-safe) */
+.hero-beam {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.hero-beam::before {
+  content: '';
+  position: absolute;
+  width: 150%;
+  height: 220px;
+  top: 52%;
+  left: -25%;
+  transform: rotate(-11deg);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.015) 20%,
+    rgba(255, 255, 255, 0.055) 52%,
+    rgba(255, 255, 255, 0.025) 75%,
+    transparent 100%
+  );
+  filter: blur(42px);
+}
+
+.hero-beam::after {
+  content: '';
+  position: absolute;
+  width: 120%;
+  height: 1px;
+  top: 63%;
+  left: -10%;
+  transform: rotate(-11deg);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.06) 35%,
+    rgba(255, 255, 255, 0.11) 58%,
+    rgba(255, 255, 255, 0.03) 80%,
+    transparent 100%
+  );
+  filter: blur(1px);
+}
+
+.prism-glow {
+  position: absolute;
+  width: 520px;
+  height: 520px;
+  right: 4%;
+  top: 50%;
+  transform: translateY(-50%);
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.055) 0%,
+    rgba(255, 255, 255, 0.018) 40%,
+    transparent 70%
+  );
+  filter: blur(36px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.btn-pill {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.06) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 8px 24px -8px rgba(0, 0, 0, 0.85);
+  transition: all 0.2s ease;
+}
+
+.btn-pill:hover {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.09) 100%);
+  border-color: rgba(255, 255, 255, 0.28);
+  transform: translateY(-1px);
+}
+
+.bento-card {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0.008) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  transition: border-color 0.25s ease, background 0.25s ease;
+}
+
+.bento-card:hover {
+  border-color: rgba(255, 255, 255, 0.18);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.045) 0%, rgba(255, 255, 255, 0.012) 100%);
+}
+
+.crag-pill {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.02);
+  transition: all 0.18s ease;
+}
+
+.crag-pill:hover {
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #f5f5f5;
+}
+
+.crag-pill.active {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.42);
+  color: #ffffff;
+  box-shadow: 0 0 18px -6px rgba(255, 255, 255, 0.35);
+}
+
+.noise-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 50;
+  opacity: 0.028;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.8) 0.5px, transparent 0.5px);
+  background-size: 3px 3px;
+}
+
 /* Reduced motion respects user preference */
 @media (prefers-reduced-motion: reduce) {
   .animate-surface-in,
   .streaming-caret,
-  .btn-press {
+  .btn-press,
+  .kognit-cube {
     animation: none !important;
     transition: none !important;
+  }
+  .kognit-cube {
+    transform: rotateX(-22deg) rotateY(32deg);
   }
 }
