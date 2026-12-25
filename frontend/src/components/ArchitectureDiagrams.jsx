@@ -75,6 +75,7 @@ export default function ArchitectureDiagrams() {
           <button
             key={t.id}
             type="button"
+            aria-pressed={active === t.id}
             onClick={() => setActive(t.id)}
             className={`crag-pill font-mono text-[12px] px-4 py-2 rounded-full cursor-pointer ${
               active === t.id ? 'active text-white' : 'text-zinc-400'

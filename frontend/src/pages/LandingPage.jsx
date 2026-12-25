@@ -27,8 +27,10 @@ export default function LandingPage() {
   }, [navigate, searchParams])
 
   const copyCommand = async () => {
+    let ok = false
     try {
       await navigator.clipboard.writeText(SETUP_CMD)
+      ok = true
     } catch {
       const ta = document.createElement('textarea')
       ta.value = SETUP_CMD
@@ -37,11 +39,13 @@ export default function LandingPage() {
       document.body.appendChild(ta)
       ta.focus()
       ta.select()
-      document.execCommand('copy')
+      ok = document.execCommand('copy')
       document.body.removeChild(ta)
     }
-    setCopiedHero(true)
-    setTimeout(() => setCopiedHero(false), 1800)
+    if (ok) {
+      setCopiedHero(true)
+      setTimeout(() => setCopiedHero(false), 1800)
+    }
   }
 
   return (
