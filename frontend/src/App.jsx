@@ -1,5 +1,6 @@
 import React, { Suspense } from 'react'
 import { Navigate, Route, Routes, useParams } from 'react-router-dom'
+import PageSkeleton from './components/PageSkeleton'
 
 const LandingPage = React.lazy(() => import('./pages/LandingPage'))
 const RetrievalPage = React.lazy(() => import('./pages/RetrievalPage'))
@@ -15,10 +16,6 @@ const AnalyticsPage = React.lazy(() => import('./pages/admin/AnalyticsPage'))
 const QuotaSettingsPage = React.lazy(() => import('./pages/admin/QuotaSettingsPage'))
 const DocumentationPage = React.lazy(() => import('./pages/admin/DocumentationPage'))
 
-function LazyFallback() {
-  return null
-}
-
 function LegacyChatRedirect() {
   const { sessionId } = useParams()
   return <Navigate to={`/app/c/${encodeURIComponent(sessionId || '')}`} replace />
@@ -26,7 +23,7 @@ function LegacyChatRedirect() {
 
 export default function App() {
   return (
-    <Suspense fallback={<LazyFallback />}>
+    <Suspense fallback={<PageSkeleton />}>
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/retrieval" element={<RetrievalPage />} />

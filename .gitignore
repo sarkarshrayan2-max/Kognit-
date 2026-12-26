@@ -14,3 +14,5 @@ wheels/
 uploads/
 storage/
 node_modules/
+AGENTS.md
+.opencode/
