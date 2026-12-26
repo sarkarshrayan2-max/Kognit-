@@ -499,6 +499,39 @@ html.dark {
   animation: skeleton-shimmer 1.6s ease-in-out infinite;
 }
 
+/* --- Landing page: crisp staggered hero entrance (transform + opacity only) --- */
+.hero-reveal {
+  opacity: 0;
+  transform: translateY(10px);
+  will-change: transform, opacity;
+  animation: hero-in 0.7s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+  animation-delay: var(--hero-delay, 0ms);
+}
+
+@keyframes hero-in {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hero-headline {
+  font-feature-settings: "kern" 1;
+  text-rendering: optimizeLegibility;
+}
+
+/* Mobile navigation panel — smooth open/close (transform + opacity only) */
+.mobile-menu-transition {
+  transition: transform 0.45s cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 0.45s cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* Clear focus-visible rings on all landing links and buttons */
+.kognit-focus:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.9);
+  outline-offset: 3px;
+}
+
 /* Reduced motion respects user preference */
 @media (prefers-reduced-motion: reduce) {
   .animate-surface-in,
@@ -506,9 +539,15 @@ html.dark {
   .btn-press,
   .kognit-cube,
   .skeleton,
-  .skeleton-obsidian {
+  .skeleton-obsidian,
+  .hero-reveal,
+  .mobile-menu-transition {
     animation: none !important;
     transition: none !important;
+  }
+  .hero-reveal {
+    opacity: 1 !important;
+    transform: none !important;
   }
   .kognit-cube {
     transform: rotateX(-22deg) rotateY(32deg);
